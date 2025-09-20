@@ -1,0 +1,155 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|c:\\users\\khali\\desktop\\greentrack\\greentrack.backend\\services\\pipelineservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|solutionrelative:services\\pipelineservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|c:\\users\\khali\\desktop\\greentrack\\greentrack.backend\\controllers\\pipelinescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|solutionrelative:controllers\\pipelinescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|c:\\users\\khali\\desktop\\greentrack\\greentrack.backend\\controllers\\projectscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|solutionrelative:controllers\\projectscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|c:\\users\\khali\\desktop\\greentrack\\greentrack.backend\\models\\project.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|solutionrelative:models\\project.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|c:\\users\\khali\\desktop\\greentrack\\greentrack.backend\\models\\pipline.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|solutionrelative:models\\pipline.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|c:\\users\\khali\\desktop\\greentrack\\greentrack.backend\\data\\greentrackcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|solutionrelative:data\\greentrackcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|c:\\users\\khali\\desktop\\greentrack\\greentrack.backend\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|solutionrelative:program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|c:\\users\\khali\\desktop\\greentrack\\greentrack.backend\\migrations\\20250919094908_initialcreate.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6BBDC750-6B93-4257-8102-6A051969F8B5}|GreenTrack.Backend.csproj|solutionrelative:migrations\\20250919094908_initialcreate.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "PipelineService.cs",
+              "DocumentMoniker": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Services\\PipelineService.cs",
+              "RelativeDocumentMoniker": "Services\\PipelineService.cs",
+              "ToolTip": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Services\\PipelineService.cs",
+              "RelativeToolTip": "Services\\PipelineService.cs",
+              "ViewState": "AgIAACQAAAAAAAAAAAAYwEcAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-09-19T11:10:29.702Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "PipelinesController.cs",
+              "DocumentMoniker": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Controllers\\PipelinesController.cs",
+              "RelativeDocumentMoniker": "Controllers\\PipelinesController.cs",
+              "ToolTip": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Controllers\\PipelinesController.cs",
+              "RelativeToolTip": "Controllers\\PipelinesController.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAB8AAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-09-19T09:45:24.691Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "GreenTrackContext.cs",
+              "DocumentMoniker": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Data\\GreenTrackContext.cs",
+              "RelativeDocumentMoniker": "Data\\GreenTrackContext.cs",
+              "ToolTip": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Data\\GreenTrackContext.cs",
+              "RelativeToolTip": "Data\\GreenTrackContext.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA0AAAAkAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-09-19T09:41:04.775Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "ProjectsController.cs",
+              "DocumentMoniker": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Controllers\\ProjectsController.cs",
+              "RelativeDocumentMoniker": "Controllers\\ProjectsController.cs",
+              "ToolTip": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Controllers\\ProjectsController.cs",
+              "RelativeToolTip": "Controllers\\ProjectsController.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA0AAAArAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-09-18T10:06:05.354Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "Pipline.cs",
+              "DocumentMoniker": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Models\\Pipline.cs",
+              "RelativeDocumentMoniker": "Models\\Pipline.cs",
+              "ToolTip": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Models\\Pipline.cs",
+              "RelativeToolTip": "Models\\Pipline.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-09-18T10:01:41.073Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "Project.cs",
+              "DocumentMoniker": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Models\\Project.cs",
+              "RelativeDocumentMoniker": "Models\\Project.cs",
+              "ToolTip": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Models\\Project.cs",
+              "RelativeToolTip": "Models\\Project.cs",
+              "ViewState": "AgIAAAUAAAAAAAAAAAA8wAoAAAA+AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-09-18T10:00:22.737Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Program.cs",
+              "RelativeDocumentMoniker": "Program.cs",
+              "ToolTip": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Program.cs",
+              "RelativeToolTip": "Program.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABQAAAAuAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-09-17T10:07:25.892Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "20250919094908_InitialCreate.cs",
+              "DocumentMoniker": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Migrations\\20250919094908_InitialCreate.cs",
+              "RelativeDocumentMoniker": "Migrations\\20250919094908_InitialCreate.cs",
+              "ToolTip": "C:\\Users\\khali\\Desktop\\GreenTrack\\GreenTrack.Backend\\Migrations\\20250919094908_InitialCreate.cs",
+              "RelativeToolTip": "Migrations\\20250919094908_InitialCreate.cs",
+              "ViewState": "AgIAACUAAAAAAAAAAAAQwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-09-19T09:49:09.28Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
