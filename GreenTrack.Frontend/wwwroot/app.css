@@ -1,0 +1,23 @@
+.sidebar {
+    background-color: #1e1e1e;
+    color: #f0f0f0;
+}
+
+    .sidebar a {
+        color: #9acd32;
+        text-decoration: none;
+    }
+
+        .sidebar a:hover {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+
+.top-row {
+    border-bottom: 1px solid #ddd;
+}
+
+.content {
+    overflow-y: auto;
+    height: calc(100vh - 60px);
+}

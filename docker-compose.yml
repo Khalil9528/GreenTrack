@@ -1,0 +1,78 @@
+﻿version: "3.8"
+
+services:
+  greentrack-api:
+    build: ./GreenTrack.Backend
+    container_name: greentrack-api
+    ports:
+      - "5000:5000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /usr/bin/docker:/usr/bin/docker
+    networks:
+      - greentrack-net
+    depends_on:
+      - greentrack-db
+
+  greentrack-frontend:
+    build:
+      context: ./GreenTrack.FrontEnd
+    container_name: greentrack-frontend
+    ports:
+      - "7220:8080"
+    depends_on:
+      - greentrack-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - BackendUrl=http://greentrack-api:5000
+    networks:
+      - greentrack-net
+
+  greentrack-db:
+    image: postgres:15
+    container_name: greentrack-db
+    environment:
+      POSTGRES_DB: greentrack
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    networks:
+      - greentrack-net
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: greentrack-prometheus
+    volumes:
+      - ./GreenTrack.Backend/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - greentrack-net
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    container_name: greentrack-grafana
+    ports:
+      - "3000:3000"
+    networks:
+      - greentrack-net
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: greentrack-cadvisor
+    ports:
+      - "8080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks:
+      - greentrack-net
+
+networks:
+  greentrack-net:
+    driver: bridge

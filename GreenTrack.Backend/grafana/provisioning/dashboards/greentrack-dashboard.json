@@ -1,0 +1,59 @@
+{
+  "id": null,
+  "title": "GreenTrack Dashboard",
+  "tags": [ "greentrack", "pipelines" ],
+  "timezone": "browser",
+  "schemaVersion": 36,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "type": "graph",
+      "title": "Pipeline Duration (minutes)",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "greentrack_pipeline_duration_minutes",
+          "legendFormat": "{{pipeline}}",
+          "refId": "A"
+        }
+      ],
+      "xaxis": {
+        "mode": "time"
+      },
+      "yaxes": [
+        {
+          "format": "minutes",
+          "min": 0
+        },
+        {
+          "show": false
+        }
+      ]
+    },
+    {
+      "type": "graph",
+      "title": "Pipeline Carbon Emission (kg CO2)",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "greentrack_pipeline_carbon_kg",
+          "legendFormat": "{{pipeline}}",
+          "refId": "B"
+        }
+      ],
+      "xaxis": {
+        "mode": "time"
+      },
+      "yaxes": [
+        {
+          "format": "short",
+          "min": 0
+        },
+        {
+          "show": false
+        }
+      ]
+    }
+  ]
+}

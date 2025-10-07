@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['greentrack-prometheus:9090']
+
+  - job_name: 'greentrack-api'
+    static_configs:
+      - targets: ['greentrack-api:5000']
+
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['greentrack-cadvisor:8080']

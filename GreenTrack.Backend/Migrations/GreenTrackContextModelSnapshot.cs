@@ -53,6 +53,37 @@ namespace GreenTrack.Backend.Migrations
                     b.ToTable("Pipelines");
                 });
 
+            modelBuilder.Entity("GreenTrack.Backend.Models.PipelineHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<double>("CarbonKg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("DurationMinutes")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("PipelineId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("RunDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PipelineId");
+
+                    b.ToTable("PipelineHistories");
+                });
+
             modelBuilder.Entity("GreenTrack.Backend.Models.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -86,6 +117,17 @@ namespace GreenTrack.Backend.Migrations
                         .IsRequired();
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("GreenTrack.Backend.Models.PipelineHistory", b =>
+                {
+                    b.HasOne("GreenTrack.Backend.Models.Pipeline", "Pipeline")
+                        .WithMany()
+                        .HasForeignKey("PipelineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Pipeline");
                 });
 
             modelBuilder.Entity("GreenTrack.Backend.Models.Project", b =>

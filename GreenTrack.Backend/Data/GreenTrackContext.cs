@@ -13,12 +13,13 @@ namespace GreenTrack.Backend.Data
         public DbSet<Project> Projects { get; set; }
         public DbSet<Pipeline> Pipelines { get; set; }
 
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<Project>()
-                        .Property(p => p.Name   )
+                        .Property(p => p.Name)
                         .IsRequired();
 
             modelBuilder.Entity<Project>()

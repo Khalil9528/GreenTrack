@@ -1,0 +1,86 @@
+﻿@page "/pipelines"
+@inject HttpClient Http
+@inject IJSRuntime JS
+@using GreenTrack.FrontEnd.Models
+@using Blazorise
+@using Blazorise.Bootstrap
+@using Blazorise.Icons.FontAwesome
+
+<div class="container mt-4">
+
+    <h3 class="mb-4 text-center text-success">
+        <i class="fa fa-chart-line me-2"></i> Tableau des Pipelines
+    </h3>
+
+    @if (pipelines == null)
+    {
+        <div class="alert alert-info text-center mt-4">
+            Chargement des données...
+        </div>
+    }
+    else
+    {
+        <div class="card shadow p-3 mb-5 bg-white rounded">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-success mb-0">
+                    <i class="fa fa-database me-2"></i> Liste des pipelines
+                </h5>
+                <span class="badge bg-success fs-6">
+                    @pipelines.Count pipelines
+                </span>
+            </div>
+
+            <div class="table-responsive">
+                <Table Striped Hoverable FullWidth>
+                    <Thead class="table-success text-center">
+                        <Tr>
+                            <Th>Nom</Th>
+                            <Th>Durée (min)</Th>
+                            <Th>CO₂ (kg)</Th>
+                            <Th>Date d'exécution</Th>
+                        </Tr>
+                    </Thead>
+                    <Tbody>
+                        @foreach (var p in pipelines)
+                        {
+                            <Tr>
+                                <Td>@p.Name</Td>
+                                <Td>@p.DurationMinutes</Td>
+                                <Td class="text-success fw-bold">@p.CarbonKg</Td>
+                                <Td>@p.RunDate.ToString("dd/MM/yyyy HH:mm")</Td>
+                            </Tr>
+                        }
+                    </Tbody>
+                </Table>
+            </div>
+        </div>
+
+        <div class="card shadow-sm p-4 bg-white rounded">
+            <h5 class="text-success mb-3">
+                <i class="fa fa-chart-bar me-2"></i> Émissions de CO₂ par pipeline
+            </h5>
+            <canvas id="pipelineChart" height="120"></canvas>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Pipeline>? pipelines;
+    private bool _chartRendered = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        pipelines = await Http.GetFromJsonAsync<List<Pipeline>>("pipelines");
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && pipelines != null && pipelines.Count > 0 && !_chartRendered)
+        {
+            _chartRendered = true;
+            await JS.InvokeVoidAsync("updatePipelineChart",
+                pipelines.Select(p => p.Name).ToArray(),
+                pipelines.Select(p => p.CarbonKg).ToArray());
+        }
+    }
+}

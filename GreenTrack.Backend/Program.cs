@@ -1,38 +1,65 @@
-using GreenTrack.Backend.Data;
+﻿using GreenTrack.Backend.Data;
 using GreenTrack.Backend.Services;
 using Microsoft.EntityFrameworkCore;
-
-
-
+using Prometheus;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.WebHost.UseUrls("http://+:5000");
 
-builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+// Add services
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll",
+        policy =>
+        {
+            policy.AllowAnyOrigin()
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        });
+});
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+        options.JsonSerializerOptions.WriteIndented = true;
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-    
+
 builder.Services.AddDbContext<GreenTrackContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("GreenTrackDb")));
 
-// Service
 builder.Services.AddScoped<PipelineService>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+// Swagger visible aussi en production
+app.UseSwagger();
+app.UseSwaggerUI(c =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "GreenTrack API V1");
+    c.RoutePrefix = string.Empty; // Swagger dispo sur http://localhost:5000/
+});
 
-app.UseHttpsRedirection();
+/*using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<GreenTrackContext>();
+    db.Database.Migrate();
+}*/
+
+// app.UseHttpsRedirection();
+
+app.UseRouting();
+
+// Prometheus
+app.UseHttpMetrics(); // ajoute des métriques HTTP auto
+app.UseCors("AllowAll");
 
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapMetrics("/metrics"); // endpoint Prometheus
 
 app.Run();

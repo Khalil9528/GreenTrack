@@ -1,0 +1,37 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Build
+bin/
+obj/
+out/
+
+# Logs
+*.log
+
+# Temporary
+*.tmp
+*.cache
+*.lock
+
+# VS Code
+.vscode/
+
+# Docker
+*.tar
+*.pid
+docker-compose.override.yml
+
+# Prometheus / Grafana
+prometheus_data/
+grafana_data/
+
+# Configs locales
+appsettings.Development.json
+appsettings.Local.json
+
+
+# Cloned projects (temp repos)
+GreenTrack.Backend/ClonedProjects/
