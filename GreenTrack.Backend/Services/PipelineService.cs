@@ -1,5 +1,4 @@
-﻿
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using LibGit2Sharp;
 using GreenTrack.Backend.Data;
 using GreenTrack.Backend.Models;
@@ -9,36 +8,37 @@ namespace GreenTrack.Backend.Services
 {
     public class PipelineService
     {
-        private readonly GreenTrackContext _context;
+        private readonly IDbContextFactory<GreenTrackContext> _contextFactory;
 
-        public PipelineService(GreenTrackContext context)
+
+
+        public PipelineService(IDbContextFactory<GreenTrackContext> contextFactory)
         {
-            _context = context;
+            _contextFactory = contextFactory;
         }
+
+
 
         public async Task AddProjectFromGitAsync(string gitUrl)
         {
+
             string basePath = Path.Combine(Directory.GetCurrentDirectory(), "ClonedProjects");
             Directory.CreateDirectory(basePath);
 
-            string localPath = Path.Combine(basePath, Guid.NewGuid().ToString());
+            string repoName = Path.GetFileNameWithoutExtension(gitUrl.TrimEnd('/'));
+            string oldRepoPath = Path.Combine(basePath, repoName);
+            string newRepoPath = Path.Combine(basePath, repoName + "_new");
 
-            // 1️⃣ Cloner le projet
+            // 🧹 Supprime l'ancien "new" s’il reste
+            if (Directory.Exists(newRepoPath))
+                TryDeleteFolder(newRepoPath);
+
+            // 1️⃣ Clonage du dépôt distant
             try
             {
-                if (Directory.Exists(localPath))
-                    Directory.Delete(localPath, true);
-
-                string gitUser = Environment.GetEnvironmentVariable("GIT_USER") ?? "";
-                string gitToken = Environment.GetEnvironmentVariable("GIT_TOKEN") ?? "";
-
-                var co = new CloneOptions
-                {
-                    CredentialsProvider = (_url, _user, _cred) =>
-                        new UsernamePasswordCredentials { Username = gitUser, Password = gitToken }
-                };
-
-                Repository.Clone(gitUrl, localPath, co);
+                Console.WriteLine($"Clonage du dépôt {gitUrl} vers {newRepoPath}...");
+                Repository.Clone(gitUrl, newRepoPath);
+                Console.WriteLine("Clonage terminé !");
             }
             catch (Exception ex)
             {
@@ -46,121 +46,222 @@ namespace GreenTrack.Backend.Services
                 return;
             }
 
-            // 2️⃣ Créer le projet dans la DB
-            var project = new Project
+            bool mustRunPipeline = false;
+
+            // 2️⃣ Comparaison entre l’ancien et le nouveau dépôt
+            if (Directory.Exists(oldRepoPath))
             {
-                Name = Path.GetFileNameWithoutExtension(gitUrl),
-                Url = gitUrl,
-                CreatedAt = DateTime.UtcNow
-            };
-            _context.Projects.Add(project);
-            _context.SaveChanges();
+                Console.WriteLine($"Comparaison avec la version précédente dans {oldRepoPath}...");
+                bool hasChanges = CompareRepositories(oldRepoPath, newRepoPath);
 
-            // 3️⃣ Détecter tous les pipelines
-            var pipelines = DetectPipelines(localPath);
-
-            foreach (var pipelinePath in pipelines)
-            {
-                // 4️⃣ Exécuter le pipeline et mesurer durée
-                var stopwatch = new Stopwatch();
-                stopwatch.Start();
-
-                string output = $"[Simulation] Exécution pipeline {Path.GetFileName(pipelinePath)}";
-
-                stopwatch.Stop();
-                double durationMinutes = stopwatch.Elapsed.TotalMinutes;
-
-                // 5️⃣ Calcul via Prometheus (sur le conteneur greentrack-api)
-                var prom = new PrometheusService(new HttpClient());
-                string containerName = "greentrack-api";
-
-                double cpuCores = await prom.QueryCpuCoresAsync(containerName);
-                Console.WriteLine($"CPU cores: {cpuCores}");
-                double memBytes = await prom.QueryMemoryBytesAsync(containerName);
-
-                double cpuWatts = cpuCores * 65.0; // 65W/core
-                double memWatts = (memBytes / (1024.0 * 1024.0 * 1024.0)) * 3.0; // 3W/Go
-
-                double totalWatts = cpuWatts + memWatts;
-                if (totalWatts <= 0) totalWatts = 50; // fallback
-
-                double durationHours = durationMinutes / 60.0;
-                double energyKwh = (totalWatts * durationHours) / 1000.0;
-                double carbonKg = energyKwh * 0.233;
-
-                // 6️⃣ Stocker la pipeline
-                var pipeline = new Pipeline
+                if (hasChanges)
                 {
-                    Name = Path.GetFileNameWithoutExtension(pipelinePath),
-                    DurationMinutes = durationMinutes,
-                    CarbonKg = carbonKg,
-                    ProjectId = project.Id,
-                    RunDate = DateTime.UtcNow
-                };
-                _context.Pipelines.Add(pipeline);
+                    Console.WriteLine("Changements détectés — exécution de la pipeline !");
+
+                    // 🔧 Libérer les verrous Git avant suppression
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+
+                    // 🔁 Tentative de suppression robuste
+                    TryDeleteFolder(oldRepoPath);
+
+                    // ⚙️ Si le dossier existe encore, on renomme l'ancien avant de déplacer le nouveau
+                    if (Directory.Exists(oldRepoPath))
+                    {
+                        string backupPath = oldRepoPath + "_old_" + DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                        Directory.Move(oldRepoPath, backupPath);
+                        Console.WriteLine($"Ancienne version renommée en {backupPath}");
+                    }
+
+                    // ✅ Maintenant on peut déplacer la nouvelle version
+                    Directory.Move(newRepoPath, oldRepoPath);
+                    mustRunPipeline = true;
+                }
+
+                else
+                {
+                    Console.WriteLine("Aucun changement détecté — pipeline ignorée.");
+                    TryDeleteFolder(newRepoPath);
+                }
+            }
+            else
+            {
+                Console.WriteLine("Premier clonage — exécution de la pipeline !");
+                Directory.Move(newRepoPath, oldRepoPath);
+                mustRunPipeline = true;
             }
 
-            _context.SaveChanges();
+            // ⚙️ Si changement → exécution réelle
+            if (mustRunPipeline)
+                await ExecutePipelinesAsync(gitUrl, repoName, oldRepoPath);
         }
 
-        private List<string> DetectPipelines(string projectPath)
+
+
+        private bool CompareRepositories(string repoPath1, string repoPath2)
         {
-            return Directory.GetFiles(projectPath, "*.cpp", SearchOption.AllDirectories).ToList();
-        }
-    }
-}
+            Console.WriteLine("📊 Analyse des différences entre les deux dossiers...");
 
+            // 1️⃣ Énumérer tous les fichiers en ignorant les dossiers .git
+            var files1 = EnumerateFilesSkippingGit(repoPath1).ToList();
+            var files2 = EnumerateFilesSkippingGit(repoPath2).ToList();
 
+            // 2️⃣ Chemins relatifs normalisés (robuste Windows/Linux)
+            var rel1 = files1.Select(f => Path.GetRelativePath(repoPath1, f)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var rel2 = files2.Select(f => Path.GetRelativePath(repoPath2, f)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+            bool hasChanges = false;
 
-/*
-
-﻿using System.Diagnostics;
-using LibGit2Sharp;
-using GreenTrack.Backend.Data;
-using GreenTrack.Backend.Models;
-
-namespace GreenTrack.Backend.Services
-{
-    public class PipelineService
-    {
-        private readonly GreenTrackContext _context;
-
-        public PipelineService(GreenTrackContext context)
-        {
-            _context = context;
-        }
-
-        public void AddProjectFromGit(string gitUrl)
-        {
-            string basePath = Path.Combine(Directory.GetCurrentDirectory(), "ClonedProjects");
-            Directory.CreateDirectory(basePath);
-
-            string localPath = Path.Combine(basePath, Guid.NewGuid().ToString());
-
-
-            // 1️⃣ Cloner le projet
-            if (Directory.Exists(localPath))
-                Directory.Delete(localPath, true);
-
-            Repository.Clone(gitUrl, localPath);
-
-            // 2️⃣ Créer le projet dans la DB
-            var project = new Project
+            // 🔴 Fichiers supprimés
+            foreach (var r in rel1.Except(rel2, StringComparer.OrdinalIgnoreCase))
             {
-                Name = Path.GetFileNameWithoutExtension(gitUrl),
-                Url = gitUrl,
-                CreatedAt = DateTime.UtcNow
-            };
-            _context.Projects.Add(project);
-            _context.SaveChanges();
+                Console.WriteLine($"🟥 Fichier supprimé : {r}");
+                hasChanges = true;
+            }
 
-            // 3️⃣ Détecter tous les pipelines
-            var pipelines = DetectPipelines(localPath);
+            // 🟢 Fichiers ajoutés
+            foreach (var r in rel2.Except(rel1, StringComparer.OrdinalIgnoreCase))
+            {
+                Console.WriteLine($"🟩 Fichier ajouté : {r}");
+                hasChanges = true;
+            }
+
+            // 🟡 Fichiers modifiés
+            foreach (var r in rel1.Intersect(rel2, StringComparer.OrdinalIgnoreCase))
+            {
+                var f1 = Path.Combine(repoPath1, r);
+                var f2 = Path.Combine(repoPath2, r);
+
+                if (!FilesEqual(f1, f2))
+                {
+                    var ext = Path.GetExtension(r).ToLowerInvariant();
+                    if (ext is ".cpp" or ".cs" or ".py" or ".java" or ".yml" or ".yaml")
+                    {
+                        Console.WriteLine($"🟨 Fichier modifié : {r}");
+                        hasChanges = true;
+                    }
+                }
+            }
+
+            // ✅ Si aucune différence détectée → ouvrir Meld pour vérification visuelle
+            if (!hasChanges)
+            {
+                Console.WriteLine("✅ Aucun changement significatif détecté.");
+                Console.WriteLine("🔍 Ouverture de Meld pour vérification manuelle...");
+
+                /*try
+                {
+                    var process = new ProcessStartInfo
+                    {
+                        FileName = @"C:\Program Files (x86)\Meld\Meld",
+                        Arguments = $"\"{repoPath1}\" \"{repoPath2}\"",
+                        UseShellExecute = true
+                    };
+                    Process.Start(process);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"⚠️ Impossible d’ouvrir Meld automatiquement : {ex.Message}");
+                    Console.WriteLine("💡 Vérifie que Meld est bien installé et ajouté à ton PATH système.");
+                }*/
+            }
+
+            return hasChanges;
+        }
+
+
+
+        // Énumère les fichiers en sautant tout dossier nommé ".git"
+        private static IEnumerable<string> EnumerateFilesSkippingGit(string root)
+        {
+            var stack = new Stack<string>();
+            stack.Push(root);
+
+            while (stack.Count > 0)
+            {
+                var dir = stack.Pop();
+                IEnumerable<string> subdirs;
+                try { subdirs = Directory.EnumerateDirectories(dir); }
+                catch { continue; }
+
+                foreach (var sd in subdirs)
+                {
+                    var name = Path.GetFileName(sd);
+                    if (string.Equals(name, ".git", StringComparison.OrdinalIgnoreCase)) continue; // ⬅️ on ignore SEULEMENT le dossier .git
+                    stack.Push(sd);
+                }
+
+                IEnumerable<string> files;
+                try { files = Directory.EnumerateFiles(dir); }
+                catch { continue; }
+
+                foreach (var f in files)
+                    yield return f;
+            }
+        }
+
+
+
+        // Comparaison binaire performante (stream, blocs)
+        private static bool FilesEqual(string path1, string path2)
+        {
+            var fi1 = new FileInfo(path1);
+            var fi2 = new FileInfo(path2);
+            if (!fi1.Exists || !fi2.Exists) return false;
+            if (fi1.Length != fi2.Length) return false;
+
+            const int BUFSZ = 81920; // ~80KB
+            var buf1 = new byte[BUFSZ];
+            var buf2 = new byte[BUFSZ];
+
+            using var s1 = new FileStream(path1, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var s2 = new FileStream(path2, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+            while (true)
+            {
+                int n1 = s1.Read(buf1, 0, BUFSZ);
+                int n2 = s2.Read(buf2, 0, BUFSZ);
+                if (n1 != n2) return false;
+                if (n1 == 0) break; // EOF
+                for (int i = 0; i < n1; i++)
+                    if (buf1[i] != buf2[i]) return false;
+            }
+            return true;
+        }
+
+
+
+        // ⚙️ Lancer réellement les pipelines dans Docker
+        private async Task ExecutePipelinesAsync(string gitUrl, string repoName, string repoPath)
+        {
+            // Créer d’abord le projet dans un contexte court
+            int projectId;
+            await using (var context = await _contextFactory.CreateDbContextAsync())
+            {
+                var project = new Project
+                {
+                    Name = repoName,
+                    Url = gitUrl,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                context.Projects.Add(project);
+                await context.SaveChangesAsync();
+                projectId = project.Id;
+            }
+
+            // Ensuite exécuter les pipelines — pas besoin du contexte ici
+            var pipelines = DetectPipelines(repoPath);
+            if (pipelines.Count == 0)
+            {
+                Console.WriteLine("⚠️ Aucune pipeline YAML trouvée, rien à exécuter.");
+                return;
+            }
+
+            var pipelineResults = new List<Pipeline>();
 
             foreach (var pipelinePath in pipelines)
             {
-                // 4️⃣ Exécuter le pipeline et mesurer durée
                 var stopwatch = new Stopwatch();
                 stopwatch.Start();
 
@@ -169,72 +270,84 @@ namespace GreenTrack.Backend.Services
                 stopwatch.Stop();
                 double durationMinutes = stopwatch.Elapsed.TotalMinutes;
 
-
-
-
-
-                // 5️⃣ Calculer la consommation carbone
-                double powerWatts = 100;           // puissance estimée du serveur
-                double carbonPerKwh = 0.233;       // kgCO2/kWh
+                double powerWatts = 100;
+                double carbonPerKwh = 0.233;
                 double energyKwh = (powerWatts * durationMinutes / 60) / 1000;
                 double carbonKg = energyKwh * carbonPerKwh;
 
-                // 6️⃣ Stocker la pipeline dans la DB
-                var pipeline = new Pipeline
+                pipelineResults.Add(new Pipeline
                 {
                     Name = Path.GetFileNameWithoutExtension(pipelinePath),
                     DurationMinutes = durationMinutes,
                     CarbonKg = carbonKg,
-                    ProjectId = project.Id,
+                    ProjectId = projectId,
                     RunDate = DateTime.UtcNow
-                };
-                _context.Pipelines.Add(pipeline);
+                });
             }
 
-            _context.SaveChanges();
+            // Nouveau contexte juste pour écrire en base
+            await using (var context = await _contextFactory.CreateDbContextAsync())
+            {
+                context.Pipelines.AddRange(pipelineResults);
+                await context.SaveChangesAsync();
+            }
+
+            Console.WriteLine($"✅ {pipelineResults.Count} pipelines enregistrées en base !");
         }
 
-        // Méthode pour détecter les pipelines (ex: tous les fichiers .cpp ou scripts principaux)
-        private List<string> DetectPipelines(string projectPath)
-        {
-            // Exemple simple : tous les fichiers .cpp à la racine ou dans src/
-            var cppFiles = Directory.GetFiles(projectPath, "*.cpp", SearchOption.AllDirectories).ToList();
-            return cppFiles;
-        }
 
-        // Exécuter une pipeline dans Docker
+
+        // 🐳 Construction + exécution Docker réelles
         private string RunPipelineDocker(string pipelinePath)
         {
             string projectDir = Path.GetDirectoryName(pipelinePath);
 
-            // Docker build
-            var build = new ProcessStartInfo
-            {
-                FileName = "docker",
-                Arguments = $"build -t greentrack-temp {projectDir}",
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false
-            };
-            var processBuild = Process.Start(build);
-            processBuild.WaitForExit();
-
-            // Docker run
+            // Exécuter docker compose sur le pipeline YAML
             var run = new ProcessStartInfo
             {
                 FileName = "docker",
-                Arguments = $"run --rm greentrack-temp",
+                Arguments = $"compose -f \"{pipelinePath}\" up --build",
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false
             };
-            var processRun = Process.Start(run);
-            using var reader = processRun.StandardOutput;
+
+            var process = Process.Start(run);
+            using var reader = process.StandardOutput;
             string output = reader.ReadToEnd();
-            processRun.WaitForExit();
+            process.WaitForExit();
 
             return output;
         }
+
+
+
+        // ✅ Détection uniquement des pipelines YAML (ex: .gitlab-ci.yml)
+        private List<string> DetectPipelines(string projectPath)
+        {
+            var yamlFiles = new List<string>();
+
+            // Cherche tous les fichiers YAML dans le projet
+            yamlFiles.AddRange(Directory.GetFiles(projectPath, "*.yml", SearchOption.AllDirectories));
+            yamlFiles.AddRange(Directory.GetFiles(projectPath, "*.yaml", SearchOption.AllDirectories));
+
+            return yamlFiles;
+        }
+
+
+
+        // 🗑️ Suppression propre
+        private void TryDeleteFolder(string path)
+        {
+            try
+            {
+                Directory.Delete(path, true);
+                Console.WriteLine($"Dossier supprimé : {path}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Impossible de supprimer {path} : {ex.Message}");
+            }
+        }
     }
 }
-*/

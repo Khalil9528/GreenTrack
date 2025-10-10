@@ -27,9 +27,17 @@ builder.Services.AddControllers()
     });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-
+/*
 builder.Services.AddDbContext<GreenTrackContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("GreenTrackDb")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("GreenTrackDb")));*/
+
+builder.Services.AddDbContextFactory<GreenTrackContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("GreenTrackDb"))
+           .EnableSensitiveDataLogging()
+           .LogTo(Console.WriteLine, LogLevel.Information));
+
+
+
 
 builder.Services.AddScoped<PipelineService>();
 
@@ -63,3 +71,4 @@ app.MapControllers();
 app.MapMetrics("/metrics"); // endpoint Prometheus
 
 app.Run();
+

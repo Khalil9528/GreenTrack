@@ -3,6 +3,10 @@
   "WorkspaceRootPath": "C:\\Users\\khali\\Documents\\GreenTrack\\GreenTrack.FrontEnd\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{45FC34B5-F379-4622-AB04-8D053494FF16}|GreenTrack.FrontEnd.csproj|c:\\users\\khali\\documents\\greentrack\\greentrack.frontend\\components\\pages\\home.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{45FC34B5-F379-4622-AB04-8D053494FF16}|GreenTrack.FrontEnd.csproj|solutionrelative:components\\pages\\home.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{45FC34B5-F379-4622-AB04-8D053494FF16}|GreenTrack.FrontEnd.csproj|c:\\users\\khali\\documents\\greentrack\\greentrack.frontend\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{45FC34B5-F379-4622-AB04-8D053494FF16}|GreenTrack.FrontEnd.csproj|solutionrelative:program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -23,19 +27,32 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
+              "Title": "Home.razor",
+              "DocumentMoniker": "C:\\Users\\khali\\Documents\\GreenTrack\\GreenTrack.FrontEnd\\Components\\Pages\\Home.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\Home.razor",
+              "ToolTip": "C:\\Users\\khali\\Documents\\GreenTrack\\GreenTrack.FrontEnd\\Components\\Pages\\Home.razor",
+              "RelativeToolTip": "Components\\Pages\\Home.razor",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2025-10-08T19:51:17.252Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
               "Title": "Program.cs",
               "DocumentMoniker": "C:\\Users\\khali\\Documents\\GreenTrack\\GreenTrack.FrontEnd\\Program.cs",
               "RelativeDocumentMoniker": "Program.cs",
               "ToolTip": "C:\\Users\\khali\\Documents\\GreenTrack\\GreenTrack.FrontEnd\\Program.cs",
               "RelativeToolTip": "Program.cs",
-              "ViewState": "AgIAABIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAABUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2025-10-07T16:05:07.228Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 2,
               "Title": "appsettings.json",
               "DocumentMoniker": "C:\\Users\\khali\\Documents\\GreenTrack\\GreenTrack.FrontEnd\\appsettings.json",
               "RelativeDocumentMoniker": "appsettings.json",
