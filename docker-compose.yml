@@ -49,6 +49,7 @@ services:
       - "9090:9090"
     networks:
       - greentrack-net
+    
 
   grafana:
     image: grafana/grafana-oss:latest

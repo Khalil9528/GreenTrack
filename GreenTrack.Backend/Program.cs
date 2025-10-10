@@ -38,6 +38,7 @@ builder.Services.AddDbContextFactory<GreenTrackContext>(options =>
 
 builder.Services.AddHttpClient<PrometheusService>();
 
+builder.Services.AddSingleton<DockerService>();
 
 
 builder.Services.AddScoped<PipelineService>();

@@ -4,6 +4,7 @@ using GreenTrack.Backend.Data;
 using GreenTrack.Backend.Models;
 using Microsoft.EntityFrameworkCore;
 using Docker.DotNet.Models;
+using Prometheus;
 
 namespace GreenTrack.Backend.Services
 {
@@ -11,12 +12,16 @@ namespace GreenTrack.Backend.Services
     {
         private readonly IDbContextFactory<GreenTrackContext> _contextFactory;
         private readonly PrometheusService _prom;
+        private readonly DockerService _docker;
 
-        public PipelineService(IDbContextFactory<GreenTrackContext> contextFactory, PrometheusService prom)
+
+        public PipelineService(GreenTrackContext context, PrometheusService prom, DockerService docker)
         {
-            _contextFactory = contextFactory;
+            _context = context;
             _prom = prom;
+            _docker = docker;
         }
+
 
 
 
@@ -235,23 +240,21 @@ namespace GreenTrack.Backend.Services
         // ⚙️ Lancer réellement les pipelines dans Docker
         private async Task ExecutePipelinesAsync(string gitUrl, string repoName, string repoPath)
         {
-            // Créer d’abord le projet dans un contexte court
-            int projectId;
-            await using (var context = await _contextFactory.CreateDbContextAsync())
+            await using var context = await _contextFactory.CreateDbContextAsync();
+
+            // 🔹 1. Créer le projet
+            var project = new Project
             {
-                var project = new Project
-                {
-                    Name = repoName,
-                    Url = gitUrl,
-                    CreatedAt = DateTime.UtcNow
-                };
+                Name = repoName,
+                Url = gitUrl,
+                CreatedAt = DateTime.UtcNow
+            };
 
-                context.Projects.Add(project);
-                await context.SaveChangesAsync();
-                projectId = project.Id;
-            }
+            context.Projects.Add(project);
+            await context.SaveChangesAsync();
+            int projectId = project.Id;
 
-            // Ensuite exécuter les pipelines — pas besoin du contexte ici
+            // 🔹 2. Détecter et exécuter les pipelines
             var pipelines = DetectPipelines(repoPath);
             if (pipelines.Count == 0)
             {
@@ -259,50 +262,46 @@ namespace GreenTrack.Backend.Services
                 return;
             }
 
-            var pipelineResults = new List<Pipeline>();
-
             foreach (var pipelinePath in pipelines)
             {
-                var stopwatch = new Stopwatch();
-                stopwatch.Start();
+                var stopwatch = Stopwatch.StartNew();
 
                 string output = RunPipelineDocker(pipelinePath);
 
                 stopwatch.Stop();
-
                 double durationMinutes = stopwatch.Elapsed.TotalMinutes;
-        
-                string containerName = "greentrack-api";
-                double cpuCores = await _prom.QueryCpuCoresAsync(containerName);
-                double memBytes = await _prom.QueryMemoryBytesAsync(containerName);
 
-                double cpuWatts = cpuCores * 65.0; // 65W/core (approx)
-                double memWatts = (memBytes / (1024.0 * 1024.0 * 1024.0)) * 3.0; // 3W/Go
+                string containerName = "greentrack-api";
+                var cpuCores = await _prom.QueryCpuCoresAsync(containerName);
+                var memBytes = await _prom.QueryMemoryBytesAsync(containerName);
+
+                double cpuWatts = cpuCores * 65.0;
+                double memWatts = (memBytes / (1024.0 * 1024.0 * 1024.0)) * 3.0;
                 double totalWatts = cpuWatts + memWatts;
 
                 double durationHours = durationMinutes / 60.0;
                 double energyKwh = (totalWatts * durationHours) / 1000.0;
                 double carbonKg = energyKwh * 0.233;
 
-
-                pipelineResults.Add(new Pipeline
+                var pipeline = new Pipeline
                 {
                     Name = Path.GetFileNameWithoutExtension(pipelinePath),
                     DurationMinutes = durationMinutes,
                     CarbonKg = carbonKg,
                     ProjectId = projectId,
                     RunDate = DateTime.UtcNow
-                });
+                };
+
+                context.Pipelines.Add(pipeline);
+
+                Console.WriteLine($"✅ Pipeline {Path.GetFileName(pipelinePath)} terminée en {durationMinutes:F2} min, " +
+                                  $"CPU: {cpuCores:F2} cores, Mémoire: {memBytes / (1024 * 1024):F2} MB, " +
+                                  $"Énergie: {energyKwh:F4} kWh, CO2: {carbonKg:F4} kg");
             }
 
-            // Nouveau contexte juste pour écrire en base
-            await using (var context = await _contextFactory.CreateDbContextAsync())
-            {
-                context.Pipelines.AddRange(pipelineResults);
-                await context.SaveChangesAsync();
-            }
-
-            Console.WriteLine($"✅ {pipelineResults.Count} pipelines enregistrées en base !");
+            // 🔹 3. Tout enregistrer d’un coup
+            await context.SaveChangesAsync();
+            Console.WriteLine($"✅ Pipelines enregistrées en base pour le projet '{repoName}' !");
         }
 
 
