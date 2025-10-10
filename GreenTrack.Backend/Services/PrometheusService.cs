@@ -29,11 +29,9 @@ namespace GreenTrack.Backend.Services
         {
             string[] selectors =
             {
-                /* $"sum(rate(container_cpu_usage_seconds_total{{name=\"{containerName}\"}}[30s]))",
-                 $"sum(rate(container_cpu_usage_seconds_total{{container=\"{containerName}\"}}[30s]))",
-                 $"sum(rate(container_cpu_usage_seconds_total{{container_label_com_docker_compose_service=\"{containerName}\"}}[30s]))"*/
-                 $"sum(rate(container_cpu_usage_seconds_total{name="greentrack-api"}[30s]))",
-
+                $"sum(rate(container_cpu_usage_seconds_total{{name=\"{containerName}\"}}[30s]))",
+                $"sum(rate(container_cpu_usage_seconds_total{{container=\"{containerName}\"}}[30s]))",
+                $"sum(rate(container_cpu_usage_seconds_total{{container_label_com_docker_compose_service=\"{containerName}\"}}[30s]))"
             };
 
             foreach (var q in selectors)
@@ -41,8 +39,9 @@ namespace GreenTrack.Backend.Services
                 var v = await QuerySingleValueAsync(q);
                 if (v > 0) return v;
             }
-            return 20;
+            return 0; // si aucun résultat
         }
+
 
         // RAM en octets
         public async Task<double> QueryMemoryBytesAsync(string containerName)
@@ -59,8 +58,9 @@ namespace GreenTrack.Backend.Services
                 var v = await QuerySingleValueAsync(q);
                 if (v > 0) return v;
             }
-            return 20;
+            return 0;
         }
+
     }
 
     public class PrometheusResponse { public string status { get; set; } public PrometheusData data { get; set; } }

@@ -3,18 +3,19 @@ using LibGit2Sharp;
 using GreenTrack.Backend.Data;
 using GreenTrack.Backend.Models;
 using Microsoft.EntityFrameworkCore;
+using Docker.DotNet.Models;
 
 namespace GreenTrack.Backend.Services
 {
     public class PipelineService
     {
         private readonly IDbContextFactory<GreenTrackContext> _contextFactory;
+        private readonly PrometheusService _prom;
 
-
-
-        public PipelineService(IDbContextFactory<GreenTrackContext> contextFactory)
+        public PipelineService(IDbContextFactory<GreenTrackContext> contextFactory, PrometheusService prom)
         {
             _contextFactory = contextFactory;
+            _prom = prom;
         }
 
 
@@ -268,12 +269,21 @@ namespace GreenTrack.Backend.Services
                 string output = RunPipelineDocker(pipelinePath);
 
                 stopwatch.Stop();
-                double durationMinutes = stopwatch.Elapsed.TotalMinutes;
 
-                double powerWatts = 100;
-                double carbonPerKwh = 0.233;
-                double energyKwh = (powerWatts * durationMinutes / 60) / 1000;
-                double carbonKg = energyKwh * carbonPerKwh;
+                double durationMinutes = stopwatch.Elapsed.TotalMinutes;
+        
+                string containerName = "greentrack-api";
+                double cpuCores = await _prom.QueryCpuCoresAsync(containerName);
+                double memBytes = await _prom.QueryMemoryBytesAsync(containerName);
+
+                double cpuWatts = cpuCores * 65.0; // 65W/core (approx)
+                double memWatts = (memBytes / (1024.0 * 1024.0 * 1024.0)) * 3.0; // 3W/Go
+                double totalWatts = cpuWatts + memWatts;
+
+                double durationHours = durationMinutes / 60.0;
+                double energyKwh = (totalWatts * durationHours) / 1000.0;
+                double carbonKg = energyKwh * 0.233;
+
 
                 pipelineResults.Add(new Pipeline
                 {

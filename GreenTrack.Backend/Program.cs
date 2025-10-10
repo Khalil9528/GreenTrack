@@ -36,6 +36,7 @@ builder.Services.AddDbContextFactory<GreenTrackContext>(options =>
            .EnableSensitiveDataLogging()
            .LogTo(Console.WriteLine, LogLevel.Information));
 
+builder.Services.AddHttpClient<PrometheusService>();
 
 
 
@@ -51,11 +52,18 @@ app.UseSwaggerUI(c =>
     c.RoutePrefix = string.Empty; // Swagger dispo sur http://localhost:5000/
 });
 
-/*using (var scope = app.Services.CreateScope())
+using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<GreenTrackContext>();
-    db.Database.Migrate();
-}*/
+    try
+    {
+        db.Database.EnsureCreated();
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"⚠️ Migration skipped: {ex.Message}");
+    }
+}
 
 // app.UseHttpsRedirection();
 
