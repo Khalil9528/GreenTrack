@@ -4,15 +4,15 @@ services:
   greentrack-api:
     build: ./GreenTrack.Backend
     container_name: greentrack-api
+    depends_on:
+      greentrack-db:
+        condition: service_healthy
     ports:
       - "5000:5000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - /usr/bin/docker:/usr/bin/docker
     networks:
       - greentrack-net
-    depends_on:
-      - greentrack-db
 
   greentrack-frontend:
     build:
@@ -37,29 +37,33 @@ services:
       POSTGRES_PASSWORD: postgres
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
     networks:
       - greentrack-net
 
   prometheus:
     image: prom/prometheus:latest
     container_name: greentrack-prometheus
-    volumes:
-      - ./GreenTrack.Backend/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
     ports:
       - "9090:9090"
+    volumes:
+      - ./GreenTrack.Backend/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
     networks:
       - greentrack-net
-    
 
   grafana:
     image: grafana/grafana-oss:latest
     container_name: greentrack-grafana
     ports:
       - "3000:3000"
-    networks:
-      - greentrack-net
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning
+    networks:
+      - greentrack-net
 
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:latest
@@ -73,7 +77,6 @@ services:
       - /var/lib/docker/:/var/lib/docker:ro
     networks:
       - greentrack-net
-
 
 networks:
   greentrack-net:

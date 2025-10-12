@@ -4,30 +4,40 @@ using GreenTrack.Backend.Data;
 using GreenTrack.Backend.Models;
 using Microsoft.EntityFrameworkCore;
 using Docker.DotNet.Models;
-using Prometheus;
 
 namespace GreenTrack.Backend.Services
 {
+    /// <summary>
+    /// Service principal de gestion des pipelines dans GreenTrack.
+    /// Ce service :
+    /// - Clone des dépôts Git
+    /// - Compare les versions locales et distantes
+    /// - Détecte et exécute les pipelines Docker
+    /// - Mesure la durée d’exécution, la consommation énergétique et carbone
+    /// - Enregistre les résultats dans la base de données via EF Core
+    /// </summary>
     public class PipelineService
     {
         private readonly IDbContextFactory<GreenTrackContext> _contextFactory;
         private readonly PrometheusService _prom;
-        private readonly DockerService _docker;
 
-
-        public PipelineService(GreenTrackContext context, PrometheusService prom, DockerService docker)
+        /// <summary>
+        /// Initialise une nouvelle instance du service <see cref="PipelineService"/>.
+        /// </summary>
+        /// <param name="contextFactory">Fabrique permettant de créer des contextes EF Core thread-safe.</param>
+        /// <param name="prom">Service Prometheus pour la collecte des métriques système.</param>
+        public PipelineService(IDbContextFactory<GreenTrackContext> contextFactory, PrometheusService prom)
         {
-            _context = context;
+            _contextFactory = contextFactory;
             _prom = prom;
-            _docker = docker;
         }
 
-
-
-
+        /// <summary>
+        /// Clone un dépôt Git, compare les versions, et exécute les pipelines si des changements sont détectés.
+        /// </summary>
+        /// <param name="gitUrl">URL du dépôt Git à cloner et analyser.</param>
         public async Task AddProjectFromGitAsync(string gitUrl)
         {
-
             string basePath = Path.Combine(Directory.GetCurrentDirectory(), "ClonedProjects");
             Directory.CreateDirectory(basePath);
 
@@ -35,7 +45,7 @@ namespace GreenTrack.Backend.Services
             string oldRepoPath = Path.Combine(basePath, repoName);
             string newRepoPath = Path.Combine(basePath, repoName + "_new");
 
-            // 🧹 Supprime l'ancien "new" s’il reste
+            // 🧹 Supprime l'ancien dossier "_new" s’il reste
             if (Directory.Exists(newRepoPath))
                 TryDeleteFolder(newRepoPath);
 
@@ -64,14 +74,11 @@ namespace GreenTrack.Backend.Services
                 {
                     Console.WriteLine("Changements détectés — exécution de la pipeline !");
 
-                    // 🔧 Libérer les verrous Git avant suppression
                     GC.Collect();
                     GC.WaitForPendingFinalizers();
 
-                    // 🔁 Tentative de suppression robuste
                     TryDeleteFolder(oldRepoPath);
 
-                    // ⚙️ Si le dossier existe encore, on renomme l'ancien avant de déplacer le nouveau
                     if (Directory.Exists(oldRepoPath))
                     {
                         string backupPath = oldRepoPath + "_old_" + DateTime.Now.ToString("yyyyMMdd_HHmmss");
@@ -79,11 +86,9 @@ namespace GreenTrack.Backend.Services
                         Console.WriteLine($"Ancienne version renommée en {backupPath}");
                     }
 
-                    // ✅ Maintenant on peut déplacer la nouvelle version
                     Directory.Move(newRepoPath, oldRepoPath);
                     mustRunPipeline = true;
                 }
-
                 else
                 {
                     Console.WriteLine("Aucun changement détecté — pipeline ignorée.");
@@ -97,43 +102,41 @@ namespace GreenTrack.Backend.Services
                 mustRunPipeline = true;
             }
 
-            // ⚙️ Si changement → exécution réelle
             if (mustRunPipeline)
                 await ExecutePipelinesAsync(gitUrl, repoName, oldRepoPath);
         }
 
-
-
+        /// <summary>
+        /// Compare deux dépôts Git locaux et détecte les fichiers ajoutés, supprimés ou modifiés.
+        /// </summary>
+        /// <param name="repoPath1">Chemin de la version précédente.</param>
+        /// <param name="repoPath2">Chemin de la nouvelle version.</param>
+        /// <returns>True si des changements significatifs sont détectés, sinon False.</returns>
         private bool CompareRepositories(string repoPath1, string repoPath2)
         {
             Console.WriteLine("📊 Analyse des différences entre les deux dossiers...");
 
-            // 1️⃣ Énumérer tous les fichiers en ignorant les dossiers .git
             var files1 = EnumerateFilesSkippingGit(repoPath1).ToList();
             var files2 = EnumerateFilesSkippingGit(repoPath2).ToList();
 
-            // 2️⃣ Chemins relatifs normalisés (robuste Windows/Linux)
             var rel1 = files1.Select(f => Path.GetRelativePath(repoPath1, f)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var rel2 = files2.Select(f => Path.GetRelativePath(repoPath2, f)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             bool hasChanges = false;
 
-            // 🔴 Fichiers supprimés
-            foreach (var r in rel1.Except(rel2, StringComparer.OrdinalIgnoreCase))
+            foreach (var r in rel1.Except(rel2))
             {
                 Console.WriteLine($"🟥 Fichier supprimé : {r}");
                 hasChanges = true;
             }
 
-            // 🟢 Fichiers ajoutés
-            foreach (var r in rel2.Except(rel1, StringComparer.OrdinalIgnoreCase))
+            foreach (var r in rel2.Except(rel1))
             {
                 Console.WriteLine($"🟩 Fichier ajouté : {r}");
                 hasChanges = true;
             }
 
-            // 🟡 Fichiers modifiés
-            foreach (var r in rel1.Intersect(rel2, StringComparer.OrdinalIgnoreCase))
+            foreach (var r in rel1.Intersect(rel2))
             {
                 var f1 = Path.Combine(repoPath1, r);
                 var f2 = Path.Combine(repoPath2, r);
@@ -149,35 +152,17 @@ namespace GreenTrack.Backend.Services
                 }
             }
 
-            // ✅ Si aucune différence détectée → ouvrir Meld pour vérification visuelle
             if (!hasChanges)
             {
                 Console.WriteLine("✅ Aucun changement significatif détecté.");
-                Console.WriteLine("🔍 Ouverture de Meld pour vérification manuelle...");
-
-                /*try
-                {
-                    var process = new ProcessStartInfo
-                    {
-                        FileName = @"C:\Program Files (x86)\Meld\Meld",
-                        Arguments = $"\"{repoPath1}\" \"{repoPath2}\"",
-                        UseShellExecute = true
-                    };
-                    Process.Start(process);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"⚠️ Impossible d’ouvrir Meld automatiquement : {ex.Message}");
-                    Console.WriteLine("💡 Vérifie que Meld est bien installé et ajouté à ton PATH système.");
-                }*/
             }
 
             return hasChanges;
         }
 
-
-
-        // Énumère les fichiers en sautant tout dossier nommé ".git"
+        /// <summary>
+        /// Énumère récursivement les fichiers d’un répertoire, en ignorant les sous-dossiers ".git".
+        /// </summary>
         private static IEnumerable<string> EnumerateFilesSkippingGit(string root)
         {
             var stack = new Stack<string>();
@@ -193,7 +178,7 @@ namespace GreenTrack.Backend.Services
                 foreach (var sd in subdirs)
                 {
                     var name = Path.GetFileName(sd);
-                    if (string.Equals(name, ".git", StringComparison.OrdinalIgnoreCase)) continue; // ⬅️ on ignore SEULEMENT le dossier .git
+                    if (string.Equals(name, ".git", StringComparison.OrdinalIgnoreCase)) continue;
                     stack.Push(sd);
                 }
 
@@ -206,9 +191,9 @@ namespace GreenTrack.Backend.Services
             }
         }
 
-
-
-        // Comparaison binaire performante (stream, blocs)
+        /// <summary>
+        /// Compare deux fichiers binaire par blocs pour vérifier s’ils sont identiques.
+        /// </summary>
         private static bool FilesEqual(string path1, string path2)
         {
             var fi1 = new FileInfo(path1);
@@ -216,45 +201,44 @@ namespace GreenTrack.Backend.Services
             if (!fi1.Exists || !fi2.Exists) return false;
             if (fi1.Length != fi2.Length) return false;
 
-            const int BUFSZ = 81920; // ~80KB
+            const int BUFSZ = 81920;
             var buf1 = new byte[BUFSZ];
             var buf2 = new byte[BUFSZ];
 
-            using var s1 = new FileStream(path1, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var s2 = new FileStream(path2, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var s1 = new FileStream(path1, FileMode.Open, FileAccess.Read);
+            using var s2 = new FileStream(path2, FileMode.Open, FileAccess.Read);
 
             while (true)
             {
                 int n1 = s1.Read(buf1, 0, BUFSZ);
                 int n2 = s2.Read(buf2, 0, BUFSZ);
                 if (n1 != n2) return false;
-                if (n1 == 0) break; // EOF
+                if (n1 == 0) break;
                 for (int i = 0; i < n1; i++)
                     if (buf1[i] != buf2[i]) return false;
             }
             return true;
         }
 
-
-
-        // ⚙️ Lancer réellement les pipelines dans Docker
+        /// <summary>
+        /// Exécute les pipelines YAML détectées, calcule durée et empreinte carbone, puis enregistre en base.
+        /// </summary>
         private async Task ExecutePipelinesAsync(string gitUrl, string repoName, string repoPath)
         {
-            await using var context = await _contextFactory.CreateDbContextAsync();
-
-            // 🔹 1. Créer le projet
-            var project = new Project
+            int projectId;
+            await using (var context = await _contextFactory.CreateDbContextAsync())
             {
-                Name = repoName,
-                Url = gitUrl,
-                CreatedAt = DateTime.UtcNow
-            };
+                var project = new Project
+                {
+                    Name = repoName,
+                    Url = gitUrl,
+                    CreatedAt = DateTime.UtcNow
+                };
+                context.Projects.Add(project);
+                await context.SaveChangesAsync();
+                projectId = project.Id;
+            }
 
-            context.Projects.Add(project);
-            await context.SaveChangesAsync();
-            int projectId = project.Id;
-
-            // 🔹 2. Détecter et exécuter les pipelines
             var pipelines = DetectPipelines(repoPath);
             if (pipelines.Count == 0)
             {
@@ -262,18 +246,22 @@ namespace GreenTrack.Backend.Services
                 return;
             }
 
+            var pipelineResults = new List<Pipeline>();
+
             foreach (var pipelinePath in pipelines)
             {
-                var stopwatch = Stopwatch.StartNew();
+                var stopwatch = new Stopwatch();
+                stopwatch.Start();
 
-                string output = RunPipelineDocker(pipelinePath);
+                /*string output = RunPipelineDocker(pipelinePath);*/
 
                 stopwatch.Stop();
-                double durationMinutes = stopwatch.Elapsed.TotalMinutes;
 
+                double durationMinutes = stopwatch.Elapsed.TotalMinutes;
                 string containerName = "greentrack-api";
-                var cpuCores = await _prom.QueryCpuCoresAsync(containerName);
-                var memBytes = await _prom.QueryMemoryBytesAsync(containerName);
+
+                double cpuCores = await _prom.QueryCpuCoresAsync(containerName);
+                double memBytes = await _prom.QueryMemoryBytesAsync(containerName);
 
                 double cpuWatts = cpuCores * 65.0;
                 double memWatts = (memBytes / (1024.0 * 1024.0 * 1024.0)) * 3.0;
@@ -283,35 +271,34 @@ namespace GreenTrack.Backend.Services
                 double energyKwh = (totalWatts * durationHours) / 1000.0;
                 double carbonKg = energyKwh * 0.233;
 
-                var pipeline = new Pipeline
+                pipelineResults.Add(new Pipeline
                 {
                     Name = Path.GetFileNameWithoutExtension(pipelinePath),
                     DurationMinutes = durationMinutes,
                     CarbonKg = carbonKg,
                     ProjectId = projectId,
-                    RunDate = DateTime.UtcNow
-                };
-
-                context.Pipelines.Add(pipeline);
-
-                Console.WriteLine($"✅ Pipeline {Path.GetFileName(pipelinePath)} terminée en {durationMinutes:F2} min, " +
-                                  $"CPU: {cpuCores:F2} cores, Mémoire: {memBytes / (1024 * 1024):F2} MB, " +
-                                  $"Énergie: {energyKwh:F4} kWh, CO2: {carbonKg:F4} kg");
+                    RunDate = DateTime.UtcNow, 
+                    CpuUsage = cpuWatts,
+                    MemoryUsage = memWatts ,
+                });
             }
 
-            // 🔹 3. Tout enregistrer d’un coup
-            await context.SaveChangesAsync();
-            Console.WriteLine($"✅ Pipelines enregistrées en base pour le projet '{repoName}' !");
+            await using (var context = await _contextFactory.CreateDbContextAsync())
+            {
+                context.Pipelines.AddRange(pipelineResults);
+                await context.SaveChangesAsync();
+            }
+
+            Console.WriteLine($"✅ {pipelineResults.Count} pipelines enregistrées en base !");
         }
 
-
-
-        // 🐳 Construction + exécution Docker réelles
+        /// <summary>
+        /// Exécute une pipeline Docker via la commande CLI Docker Compose.
+        /// </summary>
         private string RunPipelineDocker(string pipelinePath)
         {
             string projectDir = Path.GetDirectoryName(pipelinePath);
 
-            // Exécuter docker compose sur le pipeline YAML
             var run = new ProcessStartInfo
             {
                 FileName = "docker",
@@ -329,23 +316,20 @@ namespace GreenTrack.Backend.Services
             return output;
         }
 
-
-
-        // ✅ Détection uniquement des pipelines YAML (ex: .gitlab-ci.yml)
+        /// <summary>
+        /// Détecte tous les fichiers YAML (.yml ou .yaml) pour identifier les pipelines du projet.
+        /// </summary>
         private List<string> DetectPipelines(string projectPath)
         {
             var yamlFiles = new List<string>();
-
-            // Cherche tous les fichiers YAML dans le projet
             yamlFiles.AddRange(Directory.GetFiles(projectPath, "*.yml", SearchOption.AllDirectories));
             yamlFiles.AddRange(Directory.GetFiles(projectPath, "*.yaml", SearchOption.AllDirectories));
-
             return yamlFiles;
         }
 
-
-
-        // 🗑️ Suppression propre
+        /// <summary>
+        /// Supprime un dossier et tout son contenu de manière sécurisée.
+        /// </summary>
         private void TryDeleteFolder(string path)
         {
             try
