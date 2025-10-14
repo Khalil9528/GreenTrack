@@ -20,6 +20,7 @@ namespace GreenTrack.Backend.Services
     {
         private readonly IDbContextFactory<GreenTrackContext> _contextFactory;
         private readonly PrometheusService _prom;
+        private readonly DockerService _docker;
 
         /// <summary>
         /// Initialise une nouvelle instance du service <see cref="PipelineService"/>.
@@ -30,7 +31,9 @@ namespace GreenTrack.Backend.Services
         {
             _contextFactory = contextFactory;
             _prom = prom;
+            _docker = new DockerService(prom);
         }
+        
 
         /// <summary>
         /// Clone un dépôt Git, compare les versions, et exécute les pipelines si des changements sont détectés.
@@ -102,8 +105,20 @@ namespace GreenTrack.Backend.Services
                 mustRunPipeline = true;
             }
 
+
             if (mustRunPipeline)
+            {
+                
+                Console.WriteLine($"📂 Projet cloné dans : {repoName}");
+                Console.WriteLine($"📁 Contenu du dossier cloné :");
+
+                foreach (var file in Directory.GetFiles(basePath))
+                {
+                    Console.WriteLine($"   - {Path.GetFileName(file)}");
+                }
+                await _docker.InitializeAsync();
                 await ExecutePipelinesAsync(gitUrl, repoName, oldRepoPath);
+            }
         }
 
         /// <summary>
@@ -250,10 +265,10 @@ namespace GreenTrack.Backend.Services
 
             foreach (var pipelinePath in pipelines)
             {
-                var stopwatch = new Stopwatch();
+                /*var stopwatch = new Stopwatch();
                 stopwatch.Start();
 
-                /*string output = RunPipelineDocker(pipelinePath);*/
+                string output = RunPipelineDocker(pipelinePath);
 
                 stopwatch.Stop();
 
@@ -269,7 +284,21 @@ namespace GreenTrack.Backend.Services
 
                 double durationHours = durationMinutes / 60.0;
                 double energyKwh = (totalWatts * durationHours) / 1000.0;
+                double carbonKg = energyKwh * 0.233;*/
+
+                Console.WriteLine($"🚀 Exécution de la pipeline : {pipelinePath}");
+                var metrics = await _docker.RunRealPipelineAsync(pipelinePath);
+                double durationMinutes = metrics[0];
+                double cpuCores = metrics[1];
+                double memBytes = metrics[2];
+                double cpuWatts = cpuCores * 65.0;
+                double memWatts = (memBytes / (1024.0 * 1024.0 * 1024.0)) * 3.0;
+                double totalWatts = cpuWatts + memWatts;
+                double durationHours = durationMinutes / 60.0;
+                double energyKwh = (totalWatts * durationHours) / 1000.0;
                 double carbonKg = energyKwh * 0.233;
+                Console.WriteLine($"✅ Pipeline '{Path.GetFileName(pipelinePath)}' terminée : {durationMinutes:F2} min, CPU={cpuCores:F2}, RAM={memBytes / 1e6:F2} MB, CO2={carbonKg:F4} kg");
+
 
                 pipelineResults.Add(new Pipeline
                 {

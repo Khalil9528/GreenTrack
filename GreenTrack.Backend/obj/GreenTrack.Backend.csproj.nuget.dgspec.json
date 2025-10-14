@@ -81,6 +81,10 @@
               "target": "Package",
               "version": "[6.6.2, )"
             },
+            "YamlDotNet": {
+              "target": "Package",
+              "version": "[16.3.0, )"
+            },
             "prometheus-net.AspNetCore": {
               "target": "Package",
               "version": "[8.2.1, )"
