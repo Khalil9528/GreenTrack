@@ -1,5 +1,6 @@
 ﻿using System.Net.Http.Json;
 using System.Text.Json;
+using System.Xml.Linq;
 
 namespace GreenTrack.Backend.Services
 {
@@ -93,7 +94,7 @@ namespace GreenTrack.Backend.Services
         public async Task<double> QueryCpuCoresAsync(string containerName)
         {
             string promQl =
-                $"sum(rate(container_cpu_usage_seconds_total{{container_label_com_docker_compose_service=\"{containerName}\"}}[30s]))";
+                $"sum(rate(container_cpu_usage_seconds_total{{name=\"{containerName}\"}}[30s]))";
             var v = await QuerySingleValueAsync(promQl);
             return v;
         }
@@ -109,7 +110,7 @@ namespace GreenTrack.Backend.Services
         public async Task<double> QueryMemoryBytesAsync(string containerName)
         {
             string promQl =
-                $"container_memory_usage_bytes{{container_label_com_docker_compose_service=\"{containerName}\"}}";
+                $"container_memory_usage_bytes{{name=\"{containerName}\"}}";
             var v = await QuerySingleValueAsync(promQl);
             return v;
         }

@@ -285,15 +285,18 @@ namespace GreenTrack.Backend.Services
                 double durationHours = durationMinutes / 60.0;
                 double energyKwh = (totalWatts * durationHours) / 1000.0;
                 double carbonKg = energyKwh * 0.233;*/
-
+                var stopwatch = new Stopwatch();
+                stopwatch.Start();
                 Console.WriteLine($"🚀 Exécution de la pipeline : {pipelinePath}");
                 var metrics = await _docker.RunRealPipelineAsync(pipelinePath);
-                double durationMinutes = metrics[0];
+                stopwatch.Stop();
+                
                 double cpuCores = metrics[1];
                 double memBytes = metrics[2];
                 double cpuWatts = cpuCores * 65.0;
                 double memWatts = (memBytes / (1024.0 * 1024.0 * 1024.0)) * 3.0;
                 double totalWatts = cpuWatts + memWatts;
+                double durationMinutes = stopwatch.Elapsed.TotalMinutes;
                 double durationHours = durationMinutes / 60.0;
                 double energyKwh = (totalWatts * durationHours) / 1000.0;
                 double carbonKg = energyKwh * 0.233;

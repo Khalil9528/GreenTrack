@@ -197,13 +197,25 @@ namespace GreenTrack.Backend.Services
                     stream
                 );
             }
-
+            
             Console.WriteLine($"▶️ Démarrage du conteneur {containerName}...");
             await _docker.Containers.StartContainerAsync(container.ID, null);
+            await _docker.Containers.WaitContainerAsync(container.ID);
+            
+            // attendre que Prometheus scrape
+            Console.WriteLine("🕒 Attente de 15s pour récupération des métriques...");
+            await Task.Delay(15000);
+            double durationMinutes = 0 ;
+            // récupérer les vraies métriques
+            double cpu = await _prom.QueryCpuCoresAsync(containerName);
+            double ram = await _prom.QueryMemoryBytesAsync(containerName);
+
+            Console.WriteLine($"📈 CPU={cpu:F2} cores | RAM={ram / 1e6:F2} MB");
 
 
-            
-            
+
+
+
             // 🧾 Lecture des logs
             Console.WriteLine("📥 Lecture des logs du conteneur...");
             var logs = await _docker.Containers.GetContainerLogsAsync(container.ID, new ContainerLogsParameters
@@ -227,10 +239,9 @@ namespace GreenTrack.Backend.Services
             // 📈 Calcul des métriques Prometheus
             Console.WriteLine("🧮 Récupération métriques Prometheus...");
 
-            double cpu = await _prom.QueryCpuCoresAsync(containerName);
-            double ram = await _prom.QueryMemoryBytesAsync(containerName);
+            
             Console.WriteLine($"📊 Ressources initiales : CPU={cpu:F2} cores | RAM={ram / 1e6:F2} MB");
-            double durationMinutes = 0.05;
+            
             double carbonKg = (cpu * 65 + (ram / 1e9) * 3) * (durationMinutes / 60) * 0.233;
 
             Console.WriteLine($"📈 CPU={cpu:F2} cores | RAM={ram / 1e6:F2} MB | Durée={durationMinutes:F2} min");
