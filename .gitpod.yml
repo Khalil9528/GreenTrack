@@ -1,13 +1,22 @@
-tasks: 
-  - name: aws-cli
-    env: 
+image: gitpod/workspace-full
+
+tasks:
+  - name: Install AWS CLI
+    env:
       AWS_CLI_AUTO_PROMPT: on-partial
     init: |
       cd /workspaces
       curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
-      unzip awscliv2.zip
+      unzip -o awscliv2.zip
       sudo ./aws/install
       cd $THEIA_WORKSPACE_ROOT
+
+  - name: Docker check
+    init: |
+      docker --version
+    command: |
+      docker run hello-world
+
 vscode:
   extensions:
-    - 42Crunch.vscode-openapi 
+    - 42Crunch.vscode-openapi
