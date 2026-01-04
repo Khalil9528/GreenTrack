@@ -3,6 +3,10 @@ using GreenTrack.Backend.Services;
 using Microsoft.EntityFrameworkCore;
 using Prometheus;
 
+
+//"GreenTrackDb": " Host=localhost;Port=5432;Database=greentrack;Username=postgres;Password=kha9lil.BKBG@"
+
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.WebHost.UseUrls("http://+:5000");
