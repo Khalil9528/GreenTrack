@@ -2,6 +2,9 @@
 using GreenTrack.Backend.Services;
 using Microsoft.EntityFrameworkCore;
 using Prometheus;
+using OpenTelemetry;
+using OpenTelemetry.Trace;
+using OpenTelemetry.Resources;
 
 
 //"GreenTrackDb": " Host=localhost;Port=5432;Database=greentrack;Username=postgres;Password=kha9lil.BKBG@"
@@ -46,6 +49,33 @@ builder.Services.AddHttpClient<PrometheusService>();
 
 builder.Services.AddScoped<PipelineService>();
 
+builder.Services.AddOpenTelemetry() 
+    .WithTracing(tracerProviderBuilder =>
+    {
+        tracerProviderBuilder
+            .SetResourceBuilder(
+                ResourceBuilder.CreateDefault()
+                    .AddService("GreenTrack.Backend")
+            )
+            // Incoming HTTP requests
+            .AddAspNetCoreInstrumentation()
+            // Outgoing HTTP request
+            .AddHttpClientInstrumentation()
+
+            // OTLP Exporter (Honeycomb)
+            .AddOtlpExporter(options =>
+                {
+                    options.Endpoint = new Uri("http://localhost:4318/v1/traces");
+                })
+            .AddOtlpExporter(options =>
+            {
+                options.Endpoint = new Uri("https://api.honeycomb.io:443");
+                options.Headers = "x-honeycomb-team=HONEYCOMB_API_KEY,x-honeycomb-dataset=greentrack";
+            });
+    }
+    );
+
+
 var app = builder.Build();
 
 // Swagger visible aussi en production
@@ -81,6 +111,8 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapMetrics("/metrics"); // endpoint Prometheus
+
+app.MapGet("/", () => "GreenTrack tracing enabled");
 
 app.Run();
 

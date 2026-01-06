@@ -16,5 +16,9 @@
        "ghcr.io/devcontainers/features/docker-in-docker": {
          "moby": false
        }
-    }
+    },
+	// Environment variables available in the container
+	"remoteEnv": {
+		// Example: "MY_VAR": "my_value"
+	}
 }
