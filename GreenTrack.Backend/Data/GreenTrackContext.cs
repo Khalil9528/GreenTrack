@@ -78,6 +78,11 @@ namespace GreenTrack.Backend.Data
             modelBuilder.Entity<Project>()
                         .Property(p => p.Url)
                         .IsRequired();
+
+            // URL is unique - same URL = same project
+            modelBuilder.Entity<Project>()
+                        .HasIndex(p => p.Url)
+                        .IsUnique();
         }
     }
 }

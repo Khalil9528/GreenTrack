@@ -1,0 +1,829 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{geometry}
+\usepackage{fancyhdr}
+\usepackage{tocloft}
+
+\geometry{margin=1in}
+
+% Code listing style
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{csharpstyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    language=[Sharp]C
+}
+
+\lstset{style=csharpstyle}
+
+\title{\textbf{GreenTrack Documentation} \\ 
+\large Carbon Footprint Analysis for CI/CD Pipelines}
+\author{Technical Documentation}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\newpage
+
+\tableofcontents
+\newpage
+
+\section{Introduction}
+
+\subsection{Overview}
+GreenTrack is a comprehensive system designed to measure and analyze the carbon footprint of CI/CD pipelines. It clones Git repositories, executes their pipelines in Docker containers, monitors resource consumption, and calculates the associated carbon emissions.
+
+\subsection{Key Features}
+\begin{itemize}
+    \item Automatic Git repository cloning and change detection
+    \item Docker-based pipeline execution
+    \item Real-time resource monitoring (CPU, Memory)
+    \item Advanced carbon footprint calculation
+    \item Historical tracking and comparison
+    \item RESTful API for integration
+\end{itemize}
+
+\subsection{Architecture}
+The system consists of several components:
+\begin{itemize}
+    \item \textbf{Backend API}: ASP.NET Core application
+    \item \textbf{Frontend}: Blazor web interface
+    \item \textbf{Database}: PostgreSQL for data persistence
+    \item \textbf{Monitoring}: Prometheus + Grafana for metrics
+    \item \textbf{Container Runtime}: Docker for pipeline execution
+\end{itemize}
+
+\newpage
+
+\section{System Architecture}
+
+\subsection{Component Diagram}
+The system follows a layered architecture:
+
+\begin{verbatim}
+┌─────────────────────────────────────────────┐
+│           Frontend (Blazor)                 │
+└─────────────────┬───────────────────────────┘
+                  │ HTTP/REST
+┌─────────────────▼───────────────────────────┐
+│         Controllers Layer                   │
+│  - ProjectsController                       │
+│  - PipelinesController                      │
+│  - MetricsController                        │
+└─────────────────┬───────────────────────────┘
+                  │
+┌─────────────────▼───────────────────────────┐
+│          Services Layer                     │
+│  - PipelineService                          │
+│  - DockerService                            │
+│  - CarbonCalculationService                 │
+│  - PrometheusService                        │
+└─────────────────┬───────────────────────────┘
+                  │
+┌─────────────────▼───────────────────────────┐
+│         Data Access Layer                   │
+│  - GreenTrackContext (EF Core)              │
+│  - Models (Project, Pipeline)               │
+└─────────────────┬───────────────────────────┘
+                  │
+┌─────────────────▼───────────────────────────┐
+│         PostgreSQL Database                 │
+└─────────────────────────────────────────────┘
+\end{verbatim}
+
+\newpage
+
+\section{Core Services}
+
+\subsection{PipelineService}
+
+\subsubsection{Purpose}
+The PipelineService is the main orchestrator that manages the entire pipeline execution workflow.
+
+\subsubsection{Key Methods}
+
+\paragraph{AddProjectFromGitAsync}
+Clones a Git repository and executes its pipelines if changes are detected.
+
+\textbf{Algorithm:}
+\begin{enumerate}
+    \item Clone repository to temporary location
+    \item Compare with previous version (if exists)
+    \item Detect changes in source files
+    \item If changes detected:
+    \begin{itemize}
+        \item Replace old version with new
+        \item Execute pipelines
+        \item Store results in database
+    \end{itemize}
+    \item If no changes: skip execution
+\end{enumerate}
+
+\textbf{Change Detection:}
+\begin{lstlisting}[language={[Sharp]C}, caption=Change Detection Logic]
+private bool CompareRepositories(string repoPath1, string repoPath2)
+{
+    var files1 = EnumerateFilesSkippingGit(repoPath1).ToList();
+    var files2 = EnumerateFilesSkippingGit(repoPath2).ToList();
+    
+    // Compare file lists
+    var rel1 = files1.Select(f => Path.GetRelativePath(repoPath1, f))
+                     .ToHashSet();
+    var rel2 = files2.Select(f => Path.GetRelativePath(repoPath2, f))
+                     .ToHashSet();
+    
+    // Check for added/removed files
+    bool hasChanges = rel1.Except(rel2).Any() || 
+                      rel2.Except(rel1).Any();
+    
+    // Check for modified files
+    foreach (var file in rel1.Intersect(rel2))
+    {
+        if (!FilesEqual(Path.Combine(repoPath1, file), 
+                       Path.Combine(repoPath2, file)))
+        {
+            hasChanges = true;
+            break;
+        }
+    }
+    
+    return hasChanges;
+}
+\end{lstlisting}
+
+\newpage
+
+\subsection{DockerService}
+
+\subsubsection{Purpose}
+Manages Docker container lifecycle and executes pipeline jobs while monitoring resource consumption.
+
+\subsubsection{Pipeline Execution Flow}
+
+\begin{enumerate}
+    \item \textbf{Parse YAML}: Extract jobs from .gitlab-ci.yml
+    \item \textbf{Pull Image}: Download required Docker image
+    \item \textbf{Create Container}: Configure with project files
+    \item \textbf{Start Monitoring}: Collect CPU/Memory stats
+    \item \textbf{Execute}: Run pipeline commands
+    \item \textbf{Collect Metrics}: Capture resource usage
+    \item \textbf{Calculate Carbon}: Compute emissions
+\end{enumerate}
+
+\subsubsection{Resource Monitoring}
+
+\begin{lstlisting}[language={[Sharp]C}, caption=Docker Stats Collection]
+var statsTask = Task.Run(async () =>
+{
+    var progress = new Progress<ContainerStatsResponse>(stats =>
+    {
+        if (stats.CPUStats?.CPUUsage?.TotalUsage > 0)
+        {
+            // Calculate CPU cores used
+            var cpuDelta = stats.CPUStats.CPUUsage.TotalUsage - 
+                          (stats.PreCPUStats?.CPUUsage?.TotalUsage ?? 0);
+            var systemDelta = stats.CPUStats.SystemUsage - 
+                             (stats.PreCPUStats?.SystemUsage ?? 0);
+            cpu = systemDelta > 0 ? 
+                  (cpuDelta / (double)systemDelta) * 
+                  stats.CPUStats.OnlineCPUs : 0;
+            
+            // Memory usage in bytes
+            ram = stats.MemoryStats?.Usage ?? 0;
+        }
+    });
+    
+    await _docker.Containers.GetContainerStatsAsync(
+        container.ID,
+        new ContainerStatsParameters { Stream = false },
+        progress,
+        CancellationToken.None
+    );
+});
+\end{lstlisting}
+
+\newpage
+
+\section{Carbon Calculation Model}
+
+\subsection{Overview}
+The carbon calculation uses a comprehensive model based on industry standards from the Green Software Foundation and Cloud Carbon Footprint methodology.
+
+\subsection{Mathematical Model}
+
+\subsubsection{Power Consumption}
+
+\paragraph{CPU Power}
+CPU power consumption uses linear interpolation between idle and maximum TDP:
+
+\begin{equation}
+P_{CPU} = P_{min} + U_{CPU} \times (P_{TDP} - P_{min})
+\end{equation}
+
+Where:
+\begin{itemize}
+    \item $P_{CPU}$ = CPU power consumption (Watts)
+    \item $P_{min}$ = Minimum idle power = 10W
+    \item $P_{TDP}$ = Thermal Design Power = 180W
+    \item $U_{CPU}$ = CPU utilization (0-1 per core)
+\end{itemize}
+
+\paragraph{Memory Power}
+\begin{equation}
+P_{Memory} = \frac{M_{bytes}}{1024^3} \times P_{GB}
+\end{equation}
+
+Where:
+\begin{itemize}
+    \item $P_{Memory}$ = Memory power consumption (Watts)
+    \item $M_{bytes}$ = Memory usage in bytes
+    \item $P_{GB}$ = Power per GB = 0.375W (DDR4)
+\end{itemize}
+
+\paragraph{Storage Power}
+\begin{equation}
+P_{Storage} = P_{active} \times \alpha + P_{idle} \times (1 - \alpha)
+\end{equation}
+
+Where:
+\begin{itemize}
+    \item $P_{active}$ = Active SSD power = 2.0W
+    \item $P_{idle}$ = Idle SSD power = 0.5W
+    \item $\alpha$ = Activity ratio = 0.2 (20\% active)
+\end{itemize}
+
+\paragraph{Total Power with PUE}
+\begin{equation}
+P_{total} = (P_{CPU} + P_{Memory} + P_{Storage} + P_{Network}) \times PUE
+\end{equation}
+
+Where:
+\begin{itemize}
+    \item $PUE$ = Power Usage Effectiveness = 1.2 (cloud datacenter)
+\end{itemize}
+
+\newpage
+
+\subsubsection{Energy Consumption}
+
+\begin{equation}
+E = \frac{P_{total} \times t}{1000}
+\end{equation}
+
+Where:
+\begin{itemize}
+    \item $E$ = Energy consumption (kWh)
+    \item $P_{total}$ = Total power (Watts)
+    \item $t$ = Duration (hours)
+\end{itemize}
+
+\subsubsection{Carbon Emissions}
+
+\paragraph{Operational Carbon}
+\begin{equation}
+C_{operational} = E \times I_{carbon}
+\end{equation}
+
+Where:
+\begin{itemize}
+    \item $C_{operational}$ = Operational carbon (kg CO2e)
+    \item $I_{carbon}$ = Carbon intensity (kg CO2e/kWh)
+    \begin{itemize}
+        \item Global average: 0.475
+        \item EU average: 0.276
+        \item US average: 0.417
+        \item Renewable: 0.05
+    \end{itemize}
+\end{itemize}
+
+\paragraph{Embodied Carbon}
+\begin{equation}
+C_{embodied} = \frac{C_{manufacturing}}{L_{server}} \times t
+\end{equation}
+
+Where:
+\begin{itemize}
+    \item $C_{embodied}$ = Embodied carbon (kg CO2e)
+    \item $C_{manufacturing}$ = Manufacturing emissions = 1000 kg CO2e
+    \item $L_{server}$ = Server lifespan = 35,040 hours (4 years)
+    \item $t$ = Duration (hours)
+\end{itemize}
+
+\paragraph{Total Carbon Footprint}
+\begin{equation}
+C_{total} = C_{operational} + C_{embodied}
+\end{equation}
+
+\newpage
+
+\subsection{Implementation}
+
+\begin{lstlisting}[language={[Sharp]C}, caption=Carbon Calculation Implementation]
+public double CalculateCarbonEmissions(
+    double cpuCores,
+    double memoryBytes,
+    double durationMinutes,
+    string region = "global",
+    bool includeEmbodied = true)
+{
+    double durationHours = durationMinutes / 60.0;
+    
+    // 1. CPU Power
+    double cpuUtilization = Math.Min(cpuCores, 1.0);
+    double cpuPowerPerCore = CPU_MIN_WATTS + 
+        (cpuUtilization * (CPU_TDP_WATTS - CPU_MIN_WATTS));
+    double totalCpuWatts = cpuPowerPerCore * 
+        Math.Max(cpuCores, 1.0);
+    
+    // 2. Memory Power
+    double memoryGB = memoryBytes / (1024.0 * 1024.0 * 1024.0);
+    double memoryWatts = memoryGB * MEMORY_POWER_PER_GB;
+    
+    // 3. Storage Power
+    double storageWatts = (DISK_ACTIVE_WATTS * 0.2) + 
+                         (DISK_IDLE_WATTS * 0.8);
+    
+    // 4. Network Power
+    double networkWatts = NETWORK_WATTS_PER_GBPS * 0.1;
+    
+    // 5. Total with PUE
+    double totalWatts = totalCpuWatts + memoryWatts + 
+                       storageWatts + networkWatts;
+    double pue = region.ToLower() == "cloud" ? 
+                 PUE_CLOUD : PUE;
+    double totalWattsWithPUE = totalWatts * pue;
+    
+    // 6. Energy
+    double energyKwh = (totalWattsWithPUE * durationHours) / 1000.0;
+    
+    // 7. Carbon Intensity
+    double carbonIntensity = GetCarbonIntensity(region);
+    
+    // 8. Operational Carbon
+    double operationalCarbon = energyKwh * carbonIntensity;
+    
+    // 9. Embodied Carbon
+    double embodiedCarbon = 0;
+    if (includeEmbodied)
+    {
+        double embodiedCarbonPerHour = 
+            EMBODIED_CARBON_SERVER_KG / SERVER_LIFESPAN_HOURS;
+        embodiedCarbon = embodiedCarbonPerHour * durationHours;
+    }
+    
+    // 10. Total
+    return operationalCarbon + embodiedCarbon;
+}
+\end{lstlisting}
+
+\newpage
+
+\section{Database Schema}
+
+\subsection{Entity Relationship Diagram}
+
+\begin{verbatim}
+┌─────────────────────────┐
+│       Projects          │
+├─────────────────────────┤
+│ Id (PK)                 │
+│ Name                    │
+│ Url                     │
+│ CreatedAt               │
+└────────┬────────────────┘
+         │ 1
+         │
+         │ N
+┌────────▼────────────────┐
+│      Pipelines          │
+├─────────────────────────┤
+│ Id (PK)                 │
+│ Name                    │
+│ RunDate                 │
+│ DurationMinutes         │
+│ CpuUsage                │
+│ MemoryUsage             │
+│ CarbonKg                │
+│ ProjectId (FK)          │
+└─────────────────────────┘
+\end{verbatim}
+
+\subsection{Table Definitions}
+
+\subsubsection{Projects Table}
+\begin{lstlisting}[language=SQL, caption=Projects Table Schema]
+CREATE TABLE "Projects" (
+    "Id" SERIAL PRIMARY KEY,
+    "Name" TEXT NOT NULL,
+    "Url" TEXT NOT NULL,
+    "CreatedAt" TIMESTAMP WITH TIME ZONE NOT NULL
+);
+\end{lstlisting}
+
+\subsubsection{Pipelines Table}
+\begin{lstlisting}[language=SQL, caption=Pipelines Table Schema]
+CREATE TABLE "Pipelines" (
+    "Id" SERIAL PRIMARY KEY,
+    "Name" TEXT NOT NULL,
+    "RunDate" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "DurationMinutes" DOUBLE PRECISION NOT NULL,
+    "CpuUsage" DOUBLE PRECISION NOT NULL,
+    "MemoryUsage" DOUBLE PRECISION NOT NULL,
+    "CarbonKg" DOUBLE PRECISION NOT NULL,
+    "ProjectId" INTEGER NOT NULL,
+    CONSTRAINT "FK_Pipelines_Projects_ProjectId" 
+        FOREIGN KEY ("ProjectId") 
+        REFERENCES "Projects" ("Id") 
+        ON DELETE CASCADE
+);
+
+CREATE INDEX "IX_Pipelines_ProjectId" 
+    ON "Pipelines" ("ProjectId");
+\end{lstlisting}
+
+\newpage
+
+\section{API Endpoints}
+
+\subsection{Projects API}
+
+\subsubsection{GET /api/projects}
+Retrieve all projects with their pipelines.
+
+\textbf{Response:}
+\begin{lstlisting}[language=json]
+[
+  {
+    "id": 1,
+    "name": "test-project",
+    "url": "https://gitlab.com/user/test-project.git",
+    "createdAt": "2026-01-07T10:00:00Z",
+    "pipelines": [...]
+  }
+]
+\end{lstlisting}
+
+\subsubsection{POST /api/projects}
+Create a new project.
+
+\textbf{Request Body:}
+\begin{lstlisting}[language=json]
+{
+  "name": "my-project",
+  "url": "https://github.com/user/repo.git"
+}
+\end{lstlisting}
+
+\subsection{Pipelines API}
+
+\subsubsection{POST /api/pipelines/add-from-git}
+Clone a Git repository and execute its pipelines.
+
+\textbf{Request Body:}
+\begin{lstlisting}[language=json]
+"https://gitlab.com/user/repo.git"
+\end{lstlisting}
+
+\textbf{Response:}
+\begin{lstlisting}[language=json]
+"Projet et pipelines analyses et stockes avec succes !"
+\end{lstlisting}
+
+\subsubsection{GET /api/pipelines}
+Retrieve all pipeline executions.
+
+\textbf{Response:}
+\begin{lstlisting}[language=json]
+[
+  {
+    "id": 1,
+    "name": ".gitlab-ci",
+    "runDate": "2026-01-07T16:40:33Z",
+    "durationMinutes": 0.446,
+    "cpuUsage": 128.88,
+    "memoryUsage": 0.184,
+    "carbonKg": 0.000695,
+    "projectId": 1
+  }
+]
+\end{lstlisting}
+
+\subsubsection{GET /api/pipelines/\{name\}/historique}
+Get execution history for a specific pipeline.
+
+\newpage
+
+\section{Configuration}
+
+\subsection{Docker Compose Setup}
+
+\begin{lstlisting}[language=yaml, caption=docker-compose.yml]
+version: "3.8"
+
+services:
+  greentrack-api:
+    build: ./GreenTrack.Backend
+    container_name: greentrack-api
+    ports:
+      - "5000:5000"
+    environment:
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - OTEL_SERVICE_NAME=GreenTrack.Backend
+      - OTEL_EXPORTER_OTLP_ENDPOINT=https://api.honeycomb.io
+      - OTEL_EXPORTER_OTLP_HEADERS=x-honeycomb-team=${KEY}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - greentrack-net
+    depends_on:
+      greentrack-db:
+        condition: service_healthy
+
+  greentrack-db:
+    image: postgres:15
+    container_name: greentrack-db
+    environment:
+      POSTGRES_DB: greentrack
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - greentrack-net
+
+networks:
+  greentrack-net:
+    driver: bridge
+\end{lstlisting}
+
+\newpage
+
+\section{Usage Examples}
+
+\subsection{Adding a Project}
+
+\begin{lstlisting}[language=bash, caption=Add Project via cURL]
+curl -X POST http://localhost:5000/api/pipelines/add-from-git \
+  -H "Content-Type: application/json" \
+  -d '"https://gitlab.com/khalil_benkhali/test-1.git"'
+\end{lstlisting}
+
+\subsection{Viewing Results}
+
+\begin{lstlisting}[language=bash, caption=Get Pipeline Results]
+curl http://localhost:5000/api/pipelines | jq .
+\end{lstlisting}
+
+\textbf{Output:}
+\begin{lstlisting}[language=json]
+[
+  {
+    "id": 3,
+    "name": ".gitlab-ci",
+    "runDate": "2026-01-07T16:40:33.002844Z",
+    "durationMinutes": 0.446,
+    "cpuUsage": 128.88,
+    "memoryUsage": 0.184,
+    "carbonKg": 0.000695,
+    "projectId": 4
+  }
+]
+\end{lstlisting}
+
+\subsection{Interpreting Results}
+
+For the example above:
+\begin{itemize}
+    \item \textbf{Duration}: 0.446 minutes (26.7 seconds)
+    \item \textbf{CPU Usage}: 128.88 Watts (0.70 cores active)
+    \item \textbf{Memory Usage}: 0.184 Watts (526 MB)
+    \item \textbf{Carbon Footprint}: 0.695 grams CO2e
+    \begin{itemize}
+        \item Operational: 0.483g
+        \item Embodied: 0.212g
+    \end{itemize}
+\end{itemize}
+
+\newpage
+
+\section{Performance Considerations}
+
+\subsection{Optimization Strategies}
+
+\subsubsection{Change Detection}
+Only execute pipelines when source code changes are detected, avoiding unnecessary runs.
+
+\subsubsection{Parallel Execution}
+The system uses async/await patterns for non-blocking I/O operations.
+
+\subsubsection{Resource Cleanup}
+Containers are preserved for inspection but can be cleaned up periodically:
+
+\begin{lstlisting}[language=bash]
+docker container prune -f
+\end{lstlisting}
+
+\subsection{Scalability}
+
+\subsubsection{Database Connection Pooling}
+Uses Entity Framework Core's DbContextFactory for thread-safe database access.
+
+\subsubsection{Docker Resource Limits}
+Can be configured in container creation:
+
+\begin{lstlisting}[language={[Sharp]C}]
+HostConfig = new HostConfig
+{
+    Memory = 512 * 1024 * 1024,  // 512 MB
+    NanoCPUs = 1000000000,        // 1 CPU
+    NetworkMode = "greentrack_greentrack-net",
+    Binds = new[] { $"{projectDir}:/src" }
+}
+\end{lstlisting}
+
+\newpage
+
+\section{Troubleshooting}
+
+\subsection{Common Issues}
+
+\subsubsection{Docker Connection Failed}
+\textbf{Symptom:} "Impossible de se connecter à Docker"
+
+\textbf{Solution:}
+\begin{enumerate}
+    \item Verify Docker socket is mounted:
+    \begin{lstlisting}[language=bash]
+docker-compose exec greentrack-api ls -la /var/run/docker.sock
+    \end{lstlisting}
+    \item Check DOCKER\_HOST environment variable
+    \item Ensure container has permissions
+\end{enumerate}
+
+\subsubsection{Zero Metrics}
+\textbf{Symptom:} CPU and Memory show 0
+
+\textbf{Solution:}
+\begin{itemize}
+    \item Metrics are collected during execution, not after
+    \item Ensure container runs long enough (>2 seconds)
+    \item Check Docker stats API is accessible
+\end{itemize}
+
+\subsubsection{Database Connection}
+\textbf{Symptom:} "Resource temporarily unavailable"
+
+\textbf{Solution:}
+\begin{itemize}
+    \item Wait for database health check to pass
+    \item Verify connection string in appsettings.json
+    \item Check PostgreSQL logs
+\end{itemize}
+
+\newpage
+
+\section{Future Enhancements}
+
+\subsection{Planned Features}
+
+\begin{enumerate}
+    \item \textbf{Real-time Monitoring Dashboard}
+    \begin{itemize}
+        \item Live pipeline execution view
+        \item Resource usage graphs
+        \item Carbon trend analysis
+    \end{itemize}
+    
+    \item \textbf{Multi-Cloud Support}
+    \begin{itemize}
+        \item AWS CodePipeline integration
+        \item Azure DevOps support
+        \item GitHub Actions compatibility
+    \end{itemize}
+    
+    \item \textbf{Advanced Analytics}
+    \begin{itemize}
+        \item Pipeline optimization recommendations
+        \item Cost-carbon trade-off analysis
+        \item Comparative benchmarking
+    \end{itemize}
+    
+    \item \textbf{Alerting System}
+    \begin{itemize}
+        \item Carbon threshold alerts
+        \item Performance degradation detection
+        \item Email/Slack notifications
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Research Directions}
+
+\begin{itemize}
+    \item Integration with real-time grid carbon intensity APIs
+    \item Machine learning for pipeline duration prediction
+    \item Automated pipeline optimization suggestions
+    \item Multi-region carbon comparison
+\end{itemize}
+
+\newpage
+
+\section{References}
+
+\subsection{Standards and Methodologies}
+
+\begin{enumerate}
+    \item Green Software Foundation - Software Carbon Intensity Specification
+    \item Cloud Carbon Footprint Methodology
+    \item Teads Engineering - Computing Carbon Emissions
+    \item ISO 14064 - Greenhouse Gas Accounting
+\end{enumerate}
+
+\subsection{Technical Resources}
+
+\begin{enumerate}
+    \item Docker.DotNet Documentation
+    \item Entity Framework Core Documentation
+    \item ASP.NET Core Web API Documentation
+    \item Prometheus Query Language (PromQL)
+\end{enumerate}
+
+\subsection{Carbon Intensity Data Sources}
+
+\begin{enumerate}
+    \item Electricity Maps - Real-time carbon intensity
+    \item IEA - International Energy Agency statistics
+    \item EPA - US Environmental Protection Agency data
+\end{enumerate}
+
+\newpage
+
+\section{Appendix}
+
+\subsection{Constants Reference}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Constant} & \textbf{Value} & \textbf{Unit} \\
+\hline
+CPU\_TDP\_WATTS & 180.0 & W \\
+CPU\_MIN\_WATTS & 10.0 & W \\
+MEMORY\_POWER\_PER\_GB & 0.375 & W/GB \\
+DISK\_ACTIVE\_WATTS & 2.0 & W \\
+DISK\_IDLE\_WATTS & 0.5 & W \\
+PUE\_CLOUD & 1.2 & - \\
+PUE\_GLOBAL & 1.58 & - \\
+CARBON\_INTENSITY\_GLOBAL & 0.475 & kg CO2e/kWh \\
+CARBON\_INTENSITY\_EU & 0.276 & kg CO2e/kWh \\
+CARBON\_INTENSITY\_US & 0.417 & kg CO2e/kWh \\
+EMBODIED\_CARBON\_SERVER & 1000.0 & kg CO2e \\
+SERVER\_LIFESPAN & 35040.0 & hours \\
+\hline
+\end{tabular}
+\caption{System Constants}
+\end{table}
+
+\subsection{Glossary}
+
+\begin{description}
+    \item[CI/CD] Continuous Integration / Continuous Deployment
+    \item[CO2e] Carbon Dioxide Equivalent
+    \item[PUE] Power Usage Effectiveness
+    \item[TDP] Thermal Design Power
+    \item[kWh] Kilowatt-hour
+    \item[EF Core] Entity Framework Core
+    \item[PromQL] Prometheus Query Language
+\end{description}
+
+\end{document}

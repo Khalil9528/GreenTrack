@@ -10,11 +10,12 @@ services:
     ports:
       - "5000:5000"
     environment:
-      - DOCKER_HOST=http://host.docker.internal:2375
+      - DOCKER_HOST=unix:///var/run/docker.sock
       - OTEL_SERVICE_NAME=GreenTrack.Backend
       - OTEL_EXPORTER_OTLP_ENDPOINT=https://api.honeycomb.io
       - OTEL_EXPORTER_OTLP_HEADERS=x-honeycomb-team=${HONEYCOMB_API_KEY}
-      - export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - greentrack-net
 

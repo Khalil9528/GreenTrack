@@ -11,14 +11,18 @@ namespace GreenTrack.Backend.Services
     {
         private readonly PrometheusService _prom;
         private readonly DockerClient _docker;
+        private readonly CarbonCalculationService _carbon;
 
         public DockerService(PrometheusService prom)
         {
             _prom = prom;
+            _carbon = new CarbonCalculationService();
 
             Console.WriteLine("🔌 Initialisation du client Docker...");
+            var dockerHost = Environment.GetEnvironmentVariable("DOCKER_HOST") ?? "unix:///var/run/docker.sock";
+            Console.WriteLine($"🔗 Connexion à Docker via : {dockerHost}");
             _docker = new DockerClientConfiguration(
-                new Uri("http://host.docker.internal:2375")
+                new Uri(dockerHost)
             ).CreateClient();
         }
 
@@ -199,20 +203,58 @@ namespace GreenTrack.Backend.Services
             }
             
             Console.WriteLine($"▶️ Démarrage du conteneur {containerName}...");
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             await _docker.Containers.StartContainerAsync(container.ID, null);
-            await _docker.Containers.WaitContainerAsync(container.ID);
             
-            // attendre que Prometheus scrape
-            Console.WriteLine("🕒 Attente de 15s pour récupération des métriques...");
-            await Task.Delay(15000);
-            double durationMinutes = 0 ;
-            // récupérer les vraies métriques
-            double cpu = await _prom.QueryCpuCoresAsync(containerName);
-            double ram = await _prom.QueryMemoryBytesAsync(containerName);
-
-            Console.WriteLine($"📈 CPU={cpu:F2} cores | RAM={ram / 1e6:F2} MB");
-
-
+            // Collect metrics using Docker inspect after a delay
+            double cpu = 0;
+            double ram = 0;
+            
+            // Start monitoring task
+            var monitorTask = Task.Run(async () =>
+            {
+                await Task.Delay(2000); // Wait for container to start working
+                try
+                {
+                    var inspect = await _docker.Containers.InspectContainerAsync(container.ID);
+                    if (inspect.State.Running)
+                    {
+                        // Get stats snapshot
+                        var progress = new Progress<ContainerStatsResponse>(stats =>
+                        {
+                            if (stats.CPUStats?.CPUUsage?.TotalUsage > 0)
+                            {
+                                var cpuDelta = stats.CPUStats.CPUUsage.TotalUsage - (stats.PreCPUStats?.CPUUsage?.TotalUsage ?? 0);
+                                var systemDelta = stats.CPUStats.SystemUsage - (stats.PreCPUStats?.SystemUsage ?? 0);
+                                cpu = systemDelta > 0 ? (cpuDelta / (double)systemDelta) * stats.CPUStats.OnlineCPUs : 0;
+                                ram = stats.MemoryStats?.Usage ?? 0;
+                                Console.WriteLine($"📊 Stats snapshot: CPU={cpu:F2} cores, RAM={ram / 1e6:F2} MB");
+                            }
+                        });
+                        
+                        await _docker.Containers.GetContainerStatsAsync(
+                            container.ID,
+                            new ContainerStatsParameters { Stream = false },
+                            progress,
+                            CancellationToken.None
+                        );
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"⚠️ Stats collection failed: {ex.Message}");
+                }
+            });
+            
+            // Wait for container to finish
+            await _docker.Containers.WaitContainerAsync(container.ID);
+            stopwatch.Stop();
+            double durationMinutes = stopwatch.Elapsed.TotalMinutes;
+            
+            // Wait for monitoring to complete
+            await Task.WhenAny(monitorTask, Task.Delay(1000));
+            
+            Console.WriteLine($"⏱️ Durée: {durationMinutes:F2} min | CPU: {cpu:F2} cores | RAM: {ram / 1e6:F2} MB");
 
 
 
@@ -222,10 +264,8 @@ namespace GreenTrack.Backend.Services
             {
                 ShowStdout = true,
                 ShowStderr = true,
-                Follow = true
+                Follow = false
             });
-
-            
 
             using (var reader = new StreamReader(logs))
             {
@@ -233,19 +273,19 @@ namespace GreenTrack.Backend.Services
                 Console.WriteLine($"📜 [Logs du conteneur] ↓↓↓\n{output}\n📜 [Fin Logs]");
             }
 
-            Console.WriteLine("⌛ Attente de la fin du conteneur...");
-            await _docker.Containers.WaitContainerAsync(container.ID);
-
-            // 📈 Calcul des métriques Prometheus
-            Console.WriteLine("🧮 Récupération métriques Prometheus...");
-
+            // Calculate carbon footprint using improved model
+            var carbonBreakdown = _carbon.CalculateWithBreakdown(
+                cpuCores: cpu,
+                memoryBytes: ram,
+                durationMinutes: durationMinutes,
+                region: "cloud" // Assume cloud environment
+            );
             
-            Console.WriteLine($"📊 Ressources initiales : CPU={cpu:F2} cores | RAM={ram / 1e6:F2} MB");
-            
-            double carbonKg = (cpu * 65 + (ram / 1e9) * 3) * (durationMinutes / 60) * 0.233;
-
-            Console.WriteLine($"📈 CPU={cpu:F2} cores | RAM={ram / 1e6:F2} MB | Durée={durationMinutes:F2} min");
-            Console.WriteLine($"🌍 CO₂ estimé = {carbonKg:F6} kg");
+            Console.WriteLine($"🌍 Carbon Footprint:");
+            Console.WriteLine($"   Energy: {carbonBreakdown.EnergyKwh:F6} kWh");
+            Console.WriteLine($"   Operational: {carbonBreakdown.OperationalCarbonKg:F6} kg CO2e");
+            Console.WriteLine($"   Embodied: {carbonBreakdown.EmbodiedCarbonKg:F6} kg CO2e");
+            Console.WriteLine($"   TOTAL: {carbonBreakdown.TotalCarbonKg:F6} kg CO2e");
             Console.WriteLine($"🧱 Conteneur conservé pour inspection : {container.ID}");
 
             return new List<double> { durationMinutes, cpu, ram };

@@ -21,6 +21,7 @@ namespace GreenTrack.Backend.Services
         private readonly IDbContextFactory<GreenTrackContext> _contextFactory;
         private readonly PrometheusService _prom;
         private readonly DockerService _docker;
+        private readonly CarbonCalculationService _carbon;
 
         /// <summary>
         /// Initialise une nouvelle instance du service <see cref="PipelineService"/>.
@@ -32,6 +33,7 @@ namespace GreenTrack.Backend.Services
             _contextFactory = contextFactory;
             _prom = prom;
             _docker = new DockerService(prom);
+            _carbon = new CarbonCalculationService();
         }
         
 
@@ -243,15 +245,30 @@ namespace GreenTrack.Backend.Services
             int projectId;
             await using (var context = await _contextFactory.CreateDbContextAsync())
             {
-                var project = new Project
+                // Check if project already exists by URL
+                var existingProject = await context.Projects
+                    .FirstOrDefaultAsync(p => p.Url == gitUrl);
+                
+                if (existingProject != null)
                 {
-                    Name = repoName,
-                    Url = gitUrl,
-                    CreatedAt = DateTime.UtcNow
-                };
-                context.Projects.Add(project);
-                await context.SaveChangesAsync();
-                projectId = project.Id;
+                    // Reuse existing project
+                    projectId = existingProject.Id;
+                    Console.WriteLine($"📌 Projet existant trouvé : ID={projectId}, URL={gitUrl}");
+                }
+                else
+                {
+                    // Create new project
+                    var project = new Project
+                    {
+                        Name = repoName,
+                        Url = gitUrl,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    context.Projects.Add(project);
+                    await context.SaveChangesAsync();
+                    projectId = project.Id;
+                    Console.WriteLine($"📌 Nouveau projet créé : ID={projectId}, URL={gitUrl}");
+                }
             }
 
             var pipelines = DetectPipelines(repoPath);
@@ -293,14 +310,26 @@ namespace GreenTrack.Backend.Services
                 
                 double cpuCores = metrics[1];
                 double memBytes = metrics[2];
-                double cpuWatts = cpuCores * 65.0;
-                double memWatts = (memBytes / (1024.0 * 1024.0 * 1024.0)) * 3.0;
-                double totalWatts = cpuWatts + memWatts;
                 double durationMinutes = stopwatch.Elapsed.TotalMinutes;
-                double durationHours = durationMinutes / 60.0;
-                double energyKwh = (totalWatts * durationHours) / 1000.0;
-                double carbonKg = energyKwh * 0.233;
-                Console.WriteLine($"✅ Pipeline '{Path.GetFileName(pipelinePath)}' terminée : {durationMinutes:F2} min, CPU={cpuCores:F2}, RAM={memBytes / 1e6:F2} MB, CO2={carbonKg:F4} kg");
+                
+                // Calculate carbon using improved model
+                var carbonBreakdown = _carbon.CalculateWithBreakdown(
+                    cpuCores: cpuCores,
+                    memoryBytes: memBytes,
+                    durationMinutes: durationMinutes,
+                    region: "cloud"
+                );
+                
+                double carbonKg = carbonBreakdown.TotalCarbonKg;
+                double cpuWatts = carbonBreakdown.CpuWatts;
+                double memWatts = carbonBreakdown.MemoryWatts;
+                
+                Console.WriteLine($"✅ Pipeline '{Path.GetFileName(pipelinePath)}' terminée:");
+                Console.WriteLine($"   Duration: {durationMinutes:F2} min");
+                Console.WriteLine($"   CPU: {cpuCores:F2} cores ({cpuWatts:F2}W)");
+                Console.WriteLine($"   RAM: {memBytes / 1e6:F2} MB ({memWatts:F2}W)");
+                Console.WriteLine($"   Energy: {carbonBreakdown.EnergyKwh:F6} kWh");
+                Console.WriteLine($"   CO2: {carbonKg:F6} kg (operational: {carbonBreakdown.OperationalCarbonKg:F6}, embodied: {carbonBreakdown.EmbodiedCarbonKg:F6})");
 
 
                 pipelineResults.Add(new Pipeline
