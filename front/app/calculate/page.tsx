@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Calculator, LinkIcon, History, Loader2, Sparkles, ArrowRight } from "lucide-react"
 import Link from "next/link"
@@ -13,8 +13,8 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Navigation } from "@/components/navigation"
-import { mockProjects } from "@/lib/mock-data"
 import { Progress } from "@/components/ui/progress"
+import { api, type Project } from "@/lib/api"
 
 export default function CalculatePage() {
   const router = useRouter()
@@ -22,10 +22,26 @@ export default function CalculatePage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const [recentProjects, setRecentProjects] = useState<Project[]>([])
+  const [loadingProjects, setLoadingProjects] = useState(true)
 
-  const recentProjects = mockProjects
-    .slice(0, 5)
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+  useEffect(() => {
+    const fetchProjects = async () => {
+      try {
+        const projects = await api.getProjects()
+        setRecentProjects(
+          projects
+            .slice(0, 5)
+            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        )
+      } catch (err) {
+        console.error('Failed to fetch projects:', err)
+      } finally {
+        setLoadingProjects(false)
+      }
+    }
+    fetchProjects()
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -33,16 +49,17 @@ export default function CalculatePage() {
     setSuccess(false)
     setLoading(true)
 
-    // Simulate API call
-    setTimeout(() => {
-      setLoading(false)
+    try {
+      await api.addProjectFromGit(gitUrl)
       setSuccess(true)
 
-      // Redirect after 2 seconds
       setTimeout(() => {
         router.push(`/project/${encodeURIComponent(gitUrl)}`)
       }, 2000)
-    }, 3000)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to calculate carbon footprint')
+      setLoading(false)
+    }
   }
 
   return (

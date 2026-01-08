@@ -1,6 +1,6 @@
 "use client"
 
-import { use } from "react"
+import { use, useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -19,14 +19,15 @@ import {
   ArrowUp,
   ArrowDown,
   Minus,
+  Loader2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Navigation } from "@/components/navigation"
-import { mockProjects } from "@/lib/mock-data"
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { api, type Project } from "@/lib/api"
 
 function getCarbonBadgeColor(carbon: number) {
   if (carbon < 0.0001) return "bg-primary/20 text-primary border-primary/40"
@@ -49,17 +50,49 @@ export default function ProjectHistoryPage({
   const { encodedUrl } = use(params)
   const router = useRouter()
   const decodedUrl = decodeURIComponent(encodedUrl)
+  
+  const [project, setProject] = useState<Project | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  const project = mockProjects.find((p) => p.url === decodedUrl)
+  useEffect(() => {
+    const fetchProject = async () => {
+      try {
+        const projects = await api.getProjects()
+        const foundProject = projects.find((p) => p.url === decodedUrl)
+        setProject(foundProject || null)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to fetch project')
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchProject()
+  }, [decodedUrl])
 
-  if (!project) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-background">
         <Navigation />
         <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <Card className="text-center py-12">
             <CardContent>
-              <p className="text-lg font-medium mb-4">Project not found</p>
+              <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
+            </CardContent>
+          </Card>
+        </main>
+      </div>
+    )
+  }
+
+  if (error || !project) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <Card className="text-center py-12">
+            <CardContent>
+              <p className="text-lg font-medium mb-4">{error || 'Project not found'}</p>
               <Link href="/">
                 <Button>Back to Dashboard</Button>
               </Link>

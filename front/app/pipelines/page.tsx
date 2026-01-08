@@ -1,21 +1,45 @@
-import { FolderGit2, BarChart3 } from "lucide-react"
+"use client"
+
+import { FolderGit2, BarChart3, Loader2 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Navigation } from "@/components/navigation"
-import { mockProjects } from "@/lib/mock-data"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { api, type Pipeline } from "@/lib/api"
+import { useEffect, useState } from "react"
+
+interface PipelineWithProject extends Pipeline {
+  projectName: string
+  projectUrl: string
+}
 
 export default function AllPipelinesPage() {
-  // Flatten all pipelines with project info
-  const allPipelines = mockProjects
-    .flatMap((project) =>
-      project.pipelines.map((pipeline) => ({
-        ...pipeline,
-        projectName: project.name,
-        projectUrl: project.url,
-      })),
-    )
-    .sort((a, b) => new Date(b.runDate).getTime() - new Date(a.runDate).getTime())
+  const [allPipelines, setAllPipelines] = useState<PipelineWithProject[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const projects = await api.getProjects()
+        const pipelines = projects
+          .flatMap((project) =>
+            project.pipelines.map((pipeline) => ({
+              ...pipeline,
+              projectName: project.name,
+              projectUrl: project.url,
+            })),
+          )
+          .sort((a, b) => new Date(b.runDate).getTime() - new Date(a.runDate).getTime())
+        setAllPipelines(pipelines)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to fetch pipelines')
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchData()
+  }, [])
 
   return (
     <div className="min-h-screen bg-background">
@@ -30,11 +54,24 @@ export default function AllPipelinesPage() {
           <p className="text-muted-foreground">Complete history of all pipeline executions across all projects</p>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{allPipelines.length} Total Executions</CardTitle>
-          </CardHeader>
-          <CardContent>
+        {loading ? (
+          <Card>
+            <CardContent className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </CardContent>
+          </Card>
+        ) : error ? (
+          <Card>
+            <CardContent className="py-12">
+              <p className="text-center text-destructive">{error}</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>{allPipelines.length} Total Executions</CardTitle>
+            </CardHeader>
+            <CardContent>
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -91,6 +128,7 @@ export default function AllPipelinesPage() {
             </div>
           </CardContent>
         </Card>
+        )}
       </main>
     </div>
   )

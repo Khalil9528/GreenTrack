@@ -1,0 +1,84 @@
+stages:
+  - build
+  - test
+  - docker
+
+variables:
+  DOTNET_VERSION: "8.0"
+  POSTGRES_DB: greentrack_test
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: postgres
+  POSTGRES_HOST_AUTH_METHOD: trust
+
+# Backend Build Job
+build-backend:
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  script:
+    - cd GreenTrack.Backend
+    - dotnet restore
+    - dotnet build --configuration Release --no-restore
+  artifacts:
+    paths:
+      - GreenTrack.Backend/bin/
+      - GreenTrack.Backend/obj/
+    expire_in: 1 hour
+  only:
+    - main
+    - merge_requests
+
+# Backend Unit Tests
+test-backend:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  services:
+    - postgres:15
+  variables:
+    ConnectionStrings__GreenTrackDb: "Host=postgres;Port=5432;Database=greentrack_test;Username=postgres;Password=postgres"
+  script:
+    - cd GreenTrack.Backend.Tests
+    - dotnet restore
+    - dotnet test --configuration Release --no-restore --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"
+  artifacts:
+    when: always
+    paths:
+      - GreenTrack.Backend.Tests/TestResults/
+    reports:
+      junit: GreenTrack.Backend.Tests/TestResults/*.trx
+  coverage: '/Total\s+\|\s+(\d+\.?\d*)%/'
+  dependencies:
+    - build-backend
+  only:
+    - main
+    - merge_requests
+
+# Frontend Build Job
+build-frontend:
+  stage: build
+  image: node:20-alpine
+  script:
+    - cd front
+    - corepack enable pnpm
+    - pnpm install --frozen-lockfile
+    - pnpm build
+  artifacts:
+    paths:
+      - front/.next/
+      - front/node_modules/
+    expire_in: 1 hour
+  only:
+    - main
+    - merge_requests
+
+# Docker Build (optional)
+docker-build:
+  stage: docker
+  image: docker:24
+  services:
+    - docker:24-dind
+  script:
+    - docker build -t greentrack-backend:$CI_COMMIT_SHORT_SHA ./GreenTrack.Backend
+    - docker build -t greentrack-frontend:$CI_COMMIT_SHORT_SHA ./front
+  only:
+    - main
+  when: manual

@@ -21,15 +21,15 @@ services:
 
   greentrack-frontend:
     build:
-      context: ./GreenTrack.Frontend
+      context: ./front
+      dockerfile: Dockerfile
     container_name: greentrack-frontend
     ports:
-      - "7220:8080"
+      - "3001:3000"
     depends_on:
       - greentrack-api
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - BackendUrl=http://greentrack-api:5000
+      - NEXT_PUBLIC_API_URL=http://greentrack-api:5000
     networks:
       - greentrack-net
 

@@ -1,12 +1,31 @@
+"use client"
+
 import Link from "next/link"
-import { Calculator, FolderGit2, LinkIcon, Leaf, TrendingUp, Zap } from "lucide-react"
+import { Calculator, FolderGit2, LinkIcon, Leaf, TrendingUp, Zap, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Navigation } from "@/components/navigation"
-import { mockProjects } from "@/lib/mock-data"
+import { api, type Project } from "@/lib/api"
+import { useEffect, useState } from "react"
 
 export default function DashboardPage() {
+  const [projects, setProjects] = useState<Project[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchProjects = async () => {
+      try {
+        const data = await api.getProjects()
+        setProjects(data)
+      } catch (err) {
+        console.error('Failed to fetch projects:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchProjects()
+  }, [])
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
@@ -41,9 +60,15 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        {mockProjects.length > 0 ? (
+        {loading ? (
+          <Card className="text-center py-12">
+            <CardContent>
+              <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
+            </CardContent>
+          </Card>
+        ) : projects.length > 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {mockProjects.map((project, index) => {
+            {projects.map((project, index) => {
               const totalCarbon = project.pipelines.reduce((sum, p) => sum + p.carbonKg, 0)
               const lastExecution =
                 project.pipelines.length > 0 ? new Date(project.pipelines[project.pipelines.length - 1].runDate) : null
