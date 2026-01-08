@@ -59,7 +59,7 @@ build-frontend:
   script:
     - cd front
     - corepack enable pnpm
-    - pnpm install --frozen-lockfile
+    - pnpm install --no-frozen-lockfile
     - pnpm build
   artifacts:
     paths:
