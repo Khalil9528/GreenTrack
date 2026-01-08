@@ -14,7 +14,9 @@ out/
 # Temporary
 *.tmp
 *.cache
-*.lock
+*.swp
+*.swo
+*~
 
 # VS Code
 .vscode/
@@ -47,3 +49,9 @@ yarn-debug.log*
 yarn-error.log*
 dist/
 build/
+next-env.d.ts
+
+# Test Results
+TestResults/
+*.trx
+coverage/

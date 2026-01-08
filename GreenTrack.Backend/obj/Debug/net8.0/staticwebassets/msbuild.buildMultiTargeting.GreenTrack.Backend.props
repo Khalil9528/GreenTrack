@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\build\GreenTrack.Backend.props" />
-</Project>
