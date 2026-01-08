@@ -1,0 +1,403 @@
+"use client"
+
+import { use } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import {
+  ArrowLeft,
+  FolderGit2,
+  LinkIcon,
+  PlayCircle,
+  Leaf,
+  TrendingUp,
+  Clock,
+  Cpu,
+  MemoryStick,
+  BarChart3,
+  List,
+  Info,
+  ArrowUp,
+  ArrowDown,
+  Minus,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Navigation } from "@/components/navigation"
+import { mockProjects } from "@/lib/mock-data"
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+
+function getCarbonBadgeColor(carbon: number) {
+  if (carbon < 0.0001) return "bg-primary/20 text-primary border-primary/40"
+  if (carbon < 0.001) return "bg-yellow-500/20 text-yellow-700 dark:text-yellow-400 border-yellow-500/40"
+  return "bg-red-500/20 text-red-700 dark:text-red-400 border-red-500/40"
+}
+
+function getTrendIcon(current: number, previous: number | null) {
+  if (previous === null) return <Minus className="h-4 w-4 text-muted-foreground" />
+  if (current < previous) return <ArrowDown className="h-4 w-4 text-primary" />
+  if (current > previous) return <ArrowUp className="h-4 w-4 text-destructive" />
+  return <Minus className="h-4 w-4 text-muted-foreground" />
+}
+
+export default function ProjectHistoryPage({
+  params,
+}: {
+  params: Promise<{ encodedUrl: string }>
+}) {
+  const { encodedUrl } = use(params)
+  const router = useRouter()
+  const decodedUrl = decodeURIComponent(encodedUrl)
+
+  const project = mockProjects.find((p) => p.url === decodedUrl)
+
+  if (!project) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <Card className="text-center py-12">
+            <CardContent>
+              <p className="text-lg font-medium mb-4">Project not found</p>
+              <Link href="/">
+                <Button>Back to Dashboard</Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </main>
+      </div>
+    )
+  }
+
+  const totalExecutions = project.pipelines.length
+  const totalCarbon = project.pipelines.reduce((sum, p) => sum + p.carbonKg, 0)
+  const avgCarbon = totalCarbon / totalExecutions
+  const totalDuration = project.pipelines.reduce((sum, p) => sum + p.durationMinutes, 0)
+
+  const chartData = project.pipelines.map((pipeline, index) => ({
+    name: `Run ${index + 1}`,
+    date: new Date(pipeline.runDate).toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+    carbon: pipeline.carbonKg,
+    cpu: pipeline.cpuUsage,
+    memory: pipeline.memoryUsage,
+  }))
+
+  const latestPipeline = project.pipelines[project.pipelines.length - 1]
+  const smartphoneCharges = (latestPipeline.carbonKg / 0.000008).toFixed(0)
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navigation />
+
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="mb-8">
+          <Button variant="ghost" size="sm" className="mb-4 gap-2" onClick={() => router.push("/")}>
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </Button>
+
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <FolderGit2 className="h-6 w-6 text-primary" />
+                <h1 className="text-3xl font-bold">{project.name}</h1>
+              </div>
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <LinkIcon className="h-4 w-4" />
+                <a
+                  href={project.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono text-sm hover:text-primary transition-colors"
+                >
+                  {project.url}
+                </a>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Created: {new Date(project.createdAt).toLocaleDateString()}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Statistics Cards */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-8">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardDescription className="flex items-center gap-2">
+                <PlayCircle className="h-4 w-4 text-blue-500" />
+                Total Executions
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold">{totalExecutions}</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardDescription className="flex items-center gap-2">
+                <Leaf className="h-4 w-4 text-primary" />
+                Total CO₂
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold">{totalCarbon.toFixed(6)}</p>
+              <p className="text-xs text-muted-foreground">kg CO₂e</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardDescription className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-yellow-500" />
+                Average CO₂
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold">{avgCarbon.toFixed(6)}</p>
+              <p className="text-xs text-muted-foreground">kg CO₂e per run</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardDescription className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-cyan-500" />
+                Total Duration
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold">{totalDuration.toFixed(2)}</p>
+              <p className="text-xs text-muted-foreground">minutes</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Carbon Footprint Evolution Chart */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BarChart3 className="h-5 w-5" />
+              Carbon Footprint Evolution
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis dataKey="name" className="text-xs" tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                <YAxis
+                  className="text-xs"
+                  tick={{ fill: "hsl(var(--muted-foreground))" }}
+                  label={{
+                    value: "kg CO₂e",
+                    angle: -90,
+                    position: "insideLeft",
+                    style: { fill: "hsl(var(--muted-foreground))" },
+                  }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "var(--radius)",
+                  }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="carbon"
+                  stroke="hsl(var(--primary))"
+                  strokeWidth={2}
+                  dot={{ fill: "hsl(var(--primary))", r: 4 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {/* Resource Usage Charts */}
+        <div className="grid gap-6 lg:grid-cols-2 mb-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Cpu className="h-5 w-5 text-orange-500" />
+                CPU Usage Evolution (Watts)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={200}>
+                <LineChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                  <XAxis dataKey="name" className="text-xs" tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                  <YAxis className="text-xs" tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "var(--radius)",
+                    }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="cpu"
+                    stroke="#f97316"
+                    strokeWidth={2}
+                    dot={{ fill: "#f97316", r: 3 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <MemoryStick className="h-5 w-5 text-blue-500" />
+                Memory Usage Evolution (Watts)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={200}>
+                <LineChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                  <XAxis dataKey="name" className="text-xs" tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                  <YAxis className="text-xs" tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "var(--radius)",
+                    }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="memory"
+                    stroke="#3b82f6"
+                    strokeWidth={2}
+                    dot={{ fill: "#3b82f6", r: 3 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Execution History Table */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <List className="h-5 w-5" />
+              Execution History
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-12">#</TableHead>
+                    <TableHead>Date & Time</TableHead>
+                    <TableHead>Pipeline</TableHead>
+                    <TableHead className="text-right">Duration (min)</TableHead>
+                    <TableHead className="text-right">CPU (W)</TableHead>
+                    <TableHead className="text-right">Memory (W)</TableHead>
+                    <TableHead className="text-right">CO₂ (kg)</TableHead>
+                    <TableHead className="w-12 text-center">Trend</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {project.pipelines.map((pipeline, index) => {
+                    const previousPipeline = index > 0 ? project.pipelines[index - 1] : null
+                    const isLatest = index === project.pipelines.length - 1
+
+                    return (
+                      <TableRow key={pipeline.id} className={isLatest ? "bg-accent/50" : ""}>
+                        <TableCell className="font-medium">{index + 1}</TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {new Date(pipeline.runDate).toLocaleString()}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{pipeline.name}</Badge>
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-sm">
+                          {pipeline.durationMinutes.toFixed(2)}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-sm">{pipeline.cpuUsage.toFixed(2)}</TableCell>
+                        <TableCell className="text-right font-mono text-sm">
+                          {pipeline.memoryUsage.toFixed(2)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Badge variant="outline" className={getCarbonBadgeColor(pipeline.carbonKg)}>
+                            {pipeline.carbonKg.toFixed(6)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {getTrendIcon(pipeline.carbonKg, previousPipeline?.carbonKg ?? null)}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Latest Execution Details */}
+        <Card>
+          <CardHeader className="bg-blue-500/10">
+            <CardTitle className="flex items-center gap-2">
+              <Info className="h-5 w-5 text-blue-500" />
+              Latest Execution Details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Execution Date</p>
+                  <p className="font-medium">{new Date(latestPipeline.runDate).toLocaleString()}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Duration</p>
+                  <p className="font-medium">{latestPipeline.durationMinutes.toFixed(2)} minutes</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">CPU Usage</p>
+                  <p className="font-medium">{latestPipeline.cpuUsage.toFixed(2)} Watts</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Memory Usage</p>
+                  <p className="font-medium">{latestPipeline.memoryUsage.toFixed(2)} Watts</p>
+                </div>
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Carbon Footprint</p>
+                  <Badge
+                    variant="outline"
+                    className={`${getCarbonBadgeColor(latestPipeline.carbonKg)} text-lg px-3 py-1`}
+                  >
+                    {latestPipeline.carbonKg.toFixed(6)} kg CO₂e
+                  </Badge>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Equivalent to</p>
+                  <p className="font-medium">~{smartphoneCharges} smartphone charges</p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </main>
+    </div>
+  )
+}
