@@ -24,6 +24,8 @@ export default function CalculatePage() {
   const [success, setSuccess] = useState(false)
   const [recentProjects, setRecentProjects] = useState<Project[]>([])
   const [loadingProjects, setLoadingProjects] = useState(true)
+  const [processingStatus, setProcessingStatus] = useState("")
+  const [progress, setProgress] = useState(0)
 
   useEffect(() => {
     const fetchProjects = async () => {
@@ -48,17 +50,73 @@ export default function CalculatePage() {
     setError(null)
     setSuccess(false)
     setLoading(true)
+    setProgress(10)
+    setProcessingStatus("Cloning repository...")
 
     try {
+      // Trigger pipeline execution
+      setProgress(20)
       await api.addProjectFromGit(gitUrl)
-      setSuccess(true)
+      
+      setProgress(40)
+      setProcessingStatus("Executing pipeline...")
+      
+      // Poll for pipeline completion
+      let attempts = 0
+      const maxAttempts = 30 // 30 attempts * 2 seconds = 60 seconds max
+      
+      const checkPipeline = async (): Promise<boolean> => {
+        try {
+          const projects = await api.getProjects()
+          const project = projects.find(p => p.url === gitUrl)
+          
+          if (project && project.pipelines && project.pipelines.length > 0) {
+            return true
+          }
+          return false
+        } catch {
+          return false
+        }
+      }
 
+      // Wait for pipeline to complete
+      while (attempts < maxAttempts) {
+        const hasData = await checkPipeline()
+        if (hasData) {
+          setProgress(90)
+          setProcessingStatus("Calculating carbon footprint...")
+          await new Promise(resolve => setTimeout(resolve, 500))
+          
+          setProgress(100)
+          setProcessingStatus("Complete!")
+          setSuccess(true)
+          
+          setTimeout(() => {
+            router.push(`/project/${encodeURIComponent(gitUrl)}`)
+          }, 1500)
+          return
+        }
+        
+        attempts++
+        const progressIncrement = Math.min(40 + (attempts * 1.5), 85)
+        setProgress(progressIncrement)
+        setProcessingStatus(`Waiting for pipeline execution... (${attempts}/${maxAttempts})`)
+        await new Promise(resolve => setTimeout(resolve, 2000)) // Wait 2 seconds
+      }
+
+      // If we reach here, pipeline took too long
+      setProgress(100)
+      setProcessingStatus("Pipeline execution taking longer than expected...")
+      setSuccess(true)
       setTimeout(() => {
         router.push(`/project/${encodeURIComponent(gitUrl)}`)
-      }, 2000)
+      }, 1500)
+      
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to calculate carbon footprint')
       setLoading(false)
+      setProgress(0)
+      setProcessingStatus("")
     }
   }
 
@@ -135,10 +193,10 @@ export default function CalculatePage() {
 
             {loading && (
               <div className="space-y-3 rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 to-primary/10 p-5 shadow-lg shadow-primary/10 animate-fade-in">
-                <Progress value={33} className="h-2.5" />
-                <p className="text-sm font-semibold text-foreground">Processing pipeline...</p>
+                <Progress value={progress} className="h-2.5" />
+                <p className="text-sm font-semibold text-foreground">{processingStatus}</p>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Cloning repository, executing pipeline, and measuring carbon emissions. This may take a few minutes.
+                  Waiting for pipeline execution to complete and data to be stored in database...
                 </p>
               </div>
             )}

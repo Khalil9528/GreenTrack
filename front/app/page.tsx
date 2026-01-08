@@ -24,7 +24,14 @@ export default function DashboardPage() {
         setLoading(false)
       }
     }
+    
+    // Initial fetch
     fetchProjects()
+    
+    // Poll every 5 seconds to check for new pipeline data
+    const interval = setInterval(fetchProjects, 5000)
+    
+    return () => clearInterval(interval)
   }, [])
   return (
     <div className="min-h-screen bg-background">
@@ -72,6 +79,7 @@ export default function DashboardPage() {
               const totalCarbon = project.pipelines.reduce((sum, p) => sum + p.carbonKg, 0)
               const lastExecution =
                 project.pipelines.length > 0 ? new Date(project.pipelines[project.pipelines.length - 1].runDate) : null
+              const isProcessing = project.pipelines.length === 0
 
               return (
                 <Link
@@ -99,21 +107,30 @@ export default function DashboardPage() {
                     </CardHeader>
 
                     <CardContent className="relative space-y-4">
-                      <div className="flex flex-wrap gap-2">
-                        <Badge variant="secondary" className="gap-1.5 px-3 py-1 font-semibold shadow-sm">
-                          <TrendingUp className="h-3.5 w-3.5" />
-                          {project.pipelines.length} {project.pipelines.length === 1 ? "run" : "runs"}
-                        </Badge>
-                        <Badge
-                          variant="outline"
-                          className="gap-1.5 border-primary/30 bg-gradient-to-r from-primary/10 to-primary/5 px-3 py-1 font-semibold text-primary shadow-sm"
-                        >
-                          <Leaf className="h-3.5 w-3.5" />
-                          {totalCarbon.toFixed(6)} kg CO₂
-                        </Badge>
-                      </div>
+                      {isProcessing ? (
+                        <div className="flex items-center gap-2 rounded-lg bg-yellow-500/10 border border-yellow-500/20 px-3 py-2">
+                          <Loader2 className="h-4 w-4 animate-spin text-yellow-600 dark:text-yellow-400" />
+                          <span className="text-sm font-medium text-yellow-700 dark:text-yellow-300">
+                            Pipeline executing... Waiting for data
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          <Badge variant="secondary" className="gap-1.5 px-3 py-1 font-semibold shadow-sm">
+                            <TrendingUp className="h-3.5 w-3.5" />
+                            {project.pipelines.length} {project.pipelines.length === 1 ? "run" : "runs"}
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            className="gap-1.5 border-primary/30 bg-gradient-to-r from-primary/10 to-primary/5 px-3 py-1 font-semibold text-primary shadow-sm"
+                          >
+                            <Leaf className="h-3.5 w-3.5" />
+                            {totalCarbon.toFixed(6)} kg CO₂
+                          </Badge>
+                        </div>
+                      )}
 
-                      {lastExecution && (
+                      {!isProcessing && lastExecution && (
                         <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2">
                           <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
                           <p className="text-xs font-medium text-muted-foreground">
