@@ -1,7 +1,10 @@
 using System;
+using System.Diagnostics;
+using GreenTrack.Telemetry;
 
 namespace GreenTrack.Backend.Services
 {
+
     /// <summary>
     /// Service for calculating carbon emissions from compute resources.
     /// Based on research from:
@@ -11,6 +14,7 @@ namespace GreenTrack.Backend.Services
     /// </summary>
     public class CarbonCalculationService
     {
+
         // Power consumption constants (Watts)
         private const double CPU_TDP_WATTS = 180.0;           // Typical server CPU TDP (e.g., Intel Xeon)
         private const double CPU_MIN_WATTS = 10.0;            // Idle CPU power draw
@@ -50,6 +54,9 @@ namespace GreenTrack.Backend.Services
             string region = "global",
             bool includeEmbodied = true)
         {
+
+            using var activity = Tracing.ActivitySource.StartActivity("carbon.calculate");  //the name of the span is carbon.calculate
+
             double durationHours = durationMinutes / 60.0;
             
             // 1. CPU Power Consumption
@@ -96,7 +103,11 @@ namespace GreenTrack.Backend.Services
             // 11. Total Carbon Footprint
             double totalCarbon = operationalCarbon + embodiedCarbon;
             
+            activity?.SetTag("carbon.kg", totalCarbon);
+
+
             return totalCarbon;
+        
         }
         
         /// <summary>

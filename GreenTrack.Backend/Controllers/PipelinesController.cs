@@ -3,6 +3,9 @@ using GreenTrack.Backend.Services;
 using GreenTrack.Backend.Models;
 using Microsoft.EntityFrameworkCore;
 using GreenTrack.Backend.Data;
+using System.Diagnostics;
+using GreenTrack.Telemetry;
+
 
 namespace GreenTrack.Backend.Controllers
 {
@@ -35,7 +38,7 @@ namespace GreenTrack.Backend.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Pipeline>>> GetPiplines()
+        public async Task<ActionResult<IEnumerable<Pipeline>>> GetPipelines()
         {
             return await _context.Pipelines.Include(p => p.Project).ToListAsync();
         }
@@ -75,6 +78,7 @@ namespace GreenTrack.Backend.Controllers
                                 .ToListAsync();
             return Ok(histories);
         }
+
 
     }
 }
