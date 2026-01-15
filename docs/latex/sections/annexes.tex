@@ -1,0 +1,361 @@
+\chapter{Annexes}
+
+\section{Annexe A : Diagramme de flux complet}
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        node distance=1cm,
+        startstop/.style={rectangle, rounded corners, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=red!30},
+        process/.style={rectangle, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=orange!30},
+        decision/.style={diamond, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=green!30, aspect=2},
+        io/.style={trapezium, trapezium left angle=70, trapezium right angle=110, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=blue!30},
+        arrow/.style={thick,->,>=stealth}
+    ]
+        % Noeuds
+        \node (start) [startstop] {Début};
+        \node (input) [io, below=of start] {URL Git};
+        \node (clone) [process, below=of input] {Cloner le dépôt};
+        \node (detect) [process, below=of clone] {Détecter les pipelines};
+        \node (haspl) [decision, below=of detect] {Pipelines trouvées ?};
+        \node (parse) [process, below=of haspl] {Parser le YAML};
+        \node (hasjobs) [decision, below=of parse] {Jobs détectés ?};
+        \node (image) [process, below=of hasjobs] {Détecter l'image};
+        \node (container) [process, below=of image] {Créer conteneur};
+        \node (exec) [process, below=of container] {Exécuter le job};
+        \node (metrics) [process, below=of exec] {Collecter métriques};
+        \node (carbon) [process, below=of metrics] {Calculer CO\textsubscript{2}};
+        \node (save) [process, below=of carbon] {Sauvegarder};
+        \node (morejobs) [decision, right=3cm of exec] {Autres jobs ?};
+        \node (morepl) [decision, right=3cm of parse] {Autres pipelines ?};
+        \node (end) [startstop, below=of save] {Fin};
+        \node (skip) [process, right=3cm of hasjobs] {Ignorer pipeline};
+        \node (nopl) [process, right=3cm of haspl] {Aucune pipeline};
+        
+        % Flèches
+        \draw [arrow] (start) -- (input);
+        \draw [arrow] (input) -- (clone);
+        \draw [arrow] (clone) -- (detect);
+        \draw [arrow] (detect) -- (haspl);
+        \draw [arrow] (haspl) -- node[anchor=east] {oui} (parse);
+        \draw [arrow] (haspl) -- node[anchor=south] {non} (nopl);
+        \draw [arrow] (nopl) |- (end);
+        \draw [arrow] (parse) -- (hasjobs);
+        \draw [arrow] (hasjobs) -- node[anchor=east] {oui} (image);
+        \draw [arrow] (hasjobs) -- node[anchor=south] {non} (skip);
+        \draw [arrow] (skip) |- (morepl);
+        \draw [arrow] (image) -- (container);
+        \draw [arrow] (container) -- (exec);
+        \draw [arrow] (exec) -- (metrics);
+        \draw [arrow] (metrics) -- (carbon);
+        \draw [arrow] (carbon) -- (save);
+        \draw [arrow] (save) -| (morejobs);
+        \draw [arrow] (morejobs) |- node[anchor=south, pos=0.25] {oui} (image);
+        \draw [arrow] (morejobs) -- node[anchor=west] {non} (morepl);
+        \draw [arrow] (morepl) |- node[anchor=south, pos=0.25] {oui} (parse);
+        \draw [arrow] (morepl) |- node[anchor=west, pos=0.75] {non} (end);
+    \end{tikzpicture}
+    \caption{Diagramme de flux du processus d'analyse}
+    \label{fig:flowchart}
+\end{figure}
+
+\newpage
+
+\section{Annexe B : Schéma de la base de données}
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        table/.style={rectangle, draw, minimum width=5cm, minimum height=3cm, align=left},
+        pk/.style={font=\bfseries},
+        fk/.style={font=\itshape}
+    ]
+        % Table Projects
+        \node[table, fill=blue!10] (projects) at (0,0) {
+            \textbf{Projects}\\[0.2cm]
+            \underline{Id} : int (PK)\\
+            Name : varchar(255)\\
+            Url : varchar(500) UNIQUE\\
+            CreatedAt : timestamp
+        };
+        
+        % Table Pipelines
+        \node[table, fill=green!10] (pipelines) at (8,0) {
+            \textbf{Pipelines}\\[0.2cm]
+            \underline{Id} : int (PK)\\
+            Name : varchar(255)\\
+            RunDate : timestamp\\
+            DurationMinutes : double\\
+            CpuUsage : double\\
+            MemoryUsage : double\\
+            CarbonKg : double\\
+            \textit{ProjectId} : int (FK)
+        };
+        
+        % Relation
+        \draw[->, thick] (projects.east) -- node[above] {1:N} (pipelines.west);
+    \end{tikzpicture}
+    \caption{Schéma de la base de données}
+    \label{fig:database_schema}
+\end{figure}
+
+\section{Annexe C : API REST - Endpoints}
+
+\begin{table}[h]
+    \centering
+    \caption{Endpoints de l'API REST}
+    \label{tab:api_endpoints}
+    \begin{tabularx}{\textwidth}{llX}
+        \toprule
+        \textbf{Méthode} & \textbf{Endpoint} & \textbf{Description} \\
+        \midrule
+        GET & /api/Projects & Liste tous les projets avec leurs pipelines \\
+        GET & /api/Projects/\{id\} & Détails d'un projet spécifique \\
+        POST & /api/pipelines/add-from-git & Soumet un dépôt Git pour analyse \\
+        GET & /api/pipelines & Liste toutes les pipelines \\
+        GET & /api/pipelines/\{id\}/history & Historique d'exécution d'une pipeline \\
+        GET & /api/Metrics/test & Test de connectivité Prometheus \\
+        GET & /metrics & Métriques Prometheus \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Exemple de requête POST}
+
+\begin{lstlisting}[language=bash, caption={Exemple d'appel API}]
+curl -X POST "http://localhost:5000/api/pipelines/add-from-git" \
+  -H "Content-Type: application/json" \
+  -d '"https://gitlab.com/user/project.git"'
+\end{lstlisting}
+
+\subsection{Exemple de réponse GET /api/Projects}
+
+\begin{lstlisting}[language=json, caption={Exemple de réponse JSON}]
+[
+  {
+    "id": 1,
+    "name": "GreenTrack",
+    "url": "https://gitlab.com/khalil_benkhali/GreenTrack.git",
+    "createdAt": "2026-01-15T18:05:21.745895Z",
+    "pipelines": [
+      {
+        "id": 1,
+        "name": ".gitlab-ci",
+        "runDate": "2026-01-15T18:27:34.813783Z",
+        "durationMinutes": 0.352,
+        "cpuUsage": 151.72,
+        "memoryUsage": 0.034,
+        "carbonKg": 0.000615,
+        "projectId": 1
+      }
+    ]
+  }
+]
+\end{lstlisting}
+
+\newpage
+
+\section{Annexe D : Configuration Docker Compose complète}
+
+\begin{lstlisting}[language=yaml, caption={docker-compose.yml complet}]
+services:
+  greentrack-api:
+    build: ./GreenTrack.Backend
+    container_name: greentrack-api
+    depends_on:
+      greentrack-db:
+        condition: service_healthy
+    ports:
+      - "5000:5000"
+    environment:
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - OTEL_SERVICE_NAME=GreenTrack.Backend
+      - OTEL_EXPORTER_OTLP_ENDPOINT=https://api.honeycomb.io
+      - AWS_XRAY_DAEMON_ADDRESS=xray-daemon:2000
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - greentrack-net
+
+  greentrack-frontend:
+    build:
+      context: ./front
+      dockerfile: Dockerfile
+    container_name: greentrack-frontend
+    ports:
+      - "3001:3000"
+    depends_on:
+      - greentrack-api
+    environment:
+      - NEXT_PUBLIC_API_URL=http://greentrack-api:5000
+    networks:
+      - greentrack-net
+
+  greentrack-db:
+    image: postgres:15
+    container_name: greentrack-db
+    environment:
+      POSTGRES_DB: greentrack
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - greentrack-net
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: greentrack-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./GreenTrack.Backend/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - greentrack-net
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    container_name: greentrack-grafana
+    ports:
+      - "3000:3000"
+    networks:
+      - greentrack-net
+
+  xray-daemon:
+    image: "amazon/aws-xray-daemon"
+    container_name: greentrack-xray
+    environment: 
+      AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID}"
+      AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY}"
+      AWS_REGION: eu-west-3
+    command:
+      - "xray"
+      - "-o"
+      - "-b"
+      - "0.0.0.0:2000"
+    ports:
+      - 2000:2000/udp
+    networks:
+      - greentrack-net
+
+networks:
+  greentrack-net:
+    driver: bridge
+\end{lstlisting}
+
+\newpage
+
+\section{Annexe E : Formules de calcul détaillées}
+
+\subsection{Puissance CPU}
+
+La puissance consommée par le CPU est calculée par interpolation linéaire entre la puissance minimale (idle) et la puissance maximale (TDP) :
+
+\begin{equation}
+    P_{CPU} = P_{min} + u \times (P_{max} - P_{min})
+\end{equation}
+
+Où :
+\begin{itemize}
+    \item $P_{min} = 10$ W (puissance idle)
+    \item $P_{max} = 180$ W (TDP typique d'un CPU serveur)
+    \item $u$ = utilisation CPU normalisée (0 à 1)
+\end{itemize}
+
+Pour plusieurs cœurs :
+\begin{equation}
+    P_{CPU,total} = P_{CPU} \times \max(n_{cores}, 1)
+\end{equation}
+
+\subsection{Puissance mémoire}
+
+La puissance consommée par la mémoire DDR4 est proportionnelle à la quantité utilisée :
+
+\begin{equation}
+    P_{RAM} = 0.375 \times M_{GB}
+\end{equation}
+
+Où $M_{GB}$ est la mémoire utilisée en gigaoctets.
+
+\subsection{Puissance totale avec PUE}
+
+Le Power Usage Effectiveness (PUE) représente l'efficacité énergétique du datacenter :
+
+\begin{equation}
+    P_{total} = (P_{CPU} + P_{RAM} + P_{stockage} + P_{réseau}) \times PUE
+\end{equation}
+
+Valeurs typiques de PUE :
+\begin{itemize}
+    \item Datacenter moyen mondial : 1.58
+    \item Cloud providers (AWS, GCP, Azure) : 1.2
+    \item Datacenter très efficace : 1.1
+\end{itemize}
+
+\subsection{Énergie consommée}
+
+L'énergie est le produit de la puissance par le temps :
+
+\begin{equation}
+    E_{kWh} = \frac{P_{total} \times t_{heures}}{1000}
+\end{equation}
+
+\subsection{Carbone opérationnel}
+
+Les émissions de CO\textsubscript{2} opérationnelles dépendent de l'intensité carbone du réseau électrique :
+
+\begin{equation}
+    C_{op} = E_{kWh} \times I_{carbone}
+\end{equation}
+
+Intensités carbone par région (kg CO\textsubscript{2}e/kWh) :
+\begin{itemize}
+    \item Monde : 0.475
+    \item Europe : 0.276
+    \item États-Unis : 0.417
+    \item France : 0.052
+    \item Énergies renouvelables : 0.05
+\end{itemize}
+
+\subsection{Carbone embarqué}
+
+Le carbone embarqué est amorti sur la durée de vie du serveur :
+
+\begin{equation}
+    C_{emb} = \frac{C_{fabrication}}{T_{vie}} \times t_{utilisation}
+\end{equation}
+
+Avec :
+\begin{itemize}
+    \item $C_{fabrication} \approx 1000$ kg CO\textsubscript{2}e (serveur typique)
+    \item $T_{vie} = 35040$ heures (4 ans)
+\end{itemize}
+
+\subsection{Carbone total}
+
+\begin{equation}
+    C_{total} = C_{op} + C_{emb}
+\end{equation}
+
+\newpage
+
+\section{Annexe F : Captures d'écran}
+
+\textit{Note : Les captures d'écran de l'interface utilisateur seraient insérées ici dans la version finale du document.}
+
+\subsection{Page d'accueil}
+
+L'interface présente la liste des projets analysés avec un résumé de leur empreinte carbone.
+
+\subsection{Détail d'un projet}
+
+La page de détail affiche l'historique des exécutions de pipeline avec les métriques associées.
+
+\subsection{Dashboard Grafana}
+
+Le dashboard Grafana permet de visualiser les métriques système en temps réel.

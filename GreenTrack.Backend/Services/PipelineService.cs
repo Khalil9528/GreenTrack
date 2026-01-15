@@ -310,7 +310,14 @@ namespace GreenTrack.Backend.Services
                 
                 double cpuCores = metrics[1];
                 double memBytes = metrics[2];
-                double durationMinutes = stopwatch.Elapsed.TotalMinutes;
+                double durationMinutes = metrics[0]; // Use duration from Docker execution
+                
+                // Skip pipelines with no jobs (all metrics are 0)
+                if (durationMinutes == 0 && cpuCores == 0 && memBytes == 0)
+                {
+                    Console.WriteLine($"⏭️ Pipeline '{Path.GetFileName(pipelinePath)}' ignorée (aucun job exécutable détecté)");
+                    continue;
+                }
                 
                 // Calculate carbon using improved model
                 var carbonBreakdown = _carbon.CalculateWithBreakdown(

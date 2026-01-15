@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+	<PackageReference Include="AWSXRayRecorder" Version="2.10.1" />
+	<PackageReference Include="AWSXRayRecorder.Core" Version="2.16.0" />
+	<PackageReference Include="AWSXRayRecorder.Handlers.AspNetCore" Version="2.10.1" />
+	<PackageReference Include="AWSXRayRecorder.Handlers.SqlServer" Version="2.10.1" />
 	<PackageReference Include="Docker.DotNet" Version="3.125.15" />
     <PackageReference Include="LibGit2Sharp" Version="0.27.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.9" />

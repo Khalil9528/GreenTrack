@@ -7,7 +7,8 @@ using OpenTelemetry.Trace;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
-
+using Amazon.XRay.Recorder.Core;
+using Amazon.XRay.Recorder.Handlers.AspNetCore;
 
 
 //"GreenTrackDb": " Host=localhost;Port=5432;Database=greentrack;Username=postgres;Password=kha9lil.BKBG@"
@@ -53,12 +54,24 @@ builder.Services.AddHttpClient<PrometheusService>();
 builder.Services.AddScoped<PipelineService>();
 
 
-
+// Configure Otel
 builder.Services.AddOpenTelemetry().WithTracing(builder => builder
     .AddAspNetCoreInstrumentation()
     .AddHttpClientInstrumentation()
     .AddSource("GreenTrack")
     .AddOtlpExporter());
+
+// Configure X-Ray (only if AWS credentials are available)
+bool xrayEnabled = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AWS_ACCESS_KEY_ID"));
+if (xrayEnabled)
+{
+    Console.WriteLine("✅ AWS credentials found - X-Ray tracing enabled");
+    AWSXRayRecorder.InitializeInstance();
+}
+else
+{
+    Console.WriteLine("⚠️ AWS credentials not found - X-Ray tracing disabled");
+}
 
 
 
@@ -85,6 +98,12 @@ using (var scope = app.Services.CreateScope())
     {
         Console.WriteLine($"⚠️ Migration skipped: {ex.Message}");
     }
+}
+
+// X-Ray middleware MUST be early (only if enabled)
+if (xrayEnabled)
+{
+    app.UseXRay("GreenTrack.Backend");
 }
 
 // app.UseHttpsRedirection();

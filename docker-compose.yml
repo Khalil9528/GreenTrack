@@ -1,6 +1,4 @@
-﻿version: "3.8"
-
-services:
+﻿services:
   greentrack-api:
     build: ./GreenTrack.Backend
     container_name: greentrack-api
@@ -14,6 +12,10 @@ services:
       - OTEL_SERVICE_NAME=GreenTrack.Backend
       - OTEL_EXPORTER_OTLP_ENDPOINT=https://api.honeycomb.io
       - OTEL_EXPORTER_OTLP_HEADERS=x-honeycomb-team=${HONEYCOMB_API_KEY}
+      - AWS_XRAY_DAEMON_ADDRESS=xray-daemon:2000
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=eu-west-3
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
@@ -93,6 +95,23 @@ services:
       - /var/run:/var/run:ro
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
+    networks:
+      - greentrack-net
+
+  xray-daemon:
+    image: "amazon/aws-xray-daemon"
+    container_name: greentrack-xray
+    environment: 
+      AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID}"
+      AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY}"
+      AWS_REGION: eu-west-3
+    command:
+      - "xray"
+      - "-o"
+      - "-b"
+      - "0.0.0.0:2000"
+    ports:
+      - 2000:2000/udp
     networks:
       - greentrack-net
 

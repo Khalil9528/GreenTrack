@@ -1,0 +1,259 @@
+\chapter{Situation finale}
+
+\section{Résultats obtenus}
+
+\subsection{Fonctionnalités implémentées}
+
+L'ensemble des fonctionnalités prévues ont été implémentées avec succès :
+
+\begin{table}[h]
+    \centering
+    \caption{État des fonctionnalités}
+    \label{tab:fonctionnalites}
+    \begin{tabularx}{\textwidth}{Xcc}
+        \toprule
+        \textbf{Fonctionnalité} & \textbf{Statut} & \textbf{Remarques} \\
+        \midrule
+        Clonage automatique Git & \cmark & LibGit2Sharp \\
+        Détection pipelines YAML & \cmark & GitLab CI supporté \\
+        Parsing des jobs & \cmark & YamlDotNet \\
+        Détection auto d'images & \cmark & 9 langages supportés \\
+        Exécution isolée par job & \cmark & Docker.DotNet \\
+        Collecte métriques CPU/RAM & \cmark & Docker Stats API \\
+        Calcul empreinte carbone & \cmark & Modèle CCF/Teads \\
+        Stockage PostgreSQL & \cmark & Entity Framework Core \\
+        API REST & \cmark & ASP.NET Core \\
+        Interface web & \cmark & Next.js/React \\
+        Monitoring Prometheus & \cmark & prometheus-net \\
+        Tracing X-Ray & \cmark & AWS SDK \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Langages supportés}
+
+Le système de détection automatique d'images supporte les langages suivants :
+
+\begin{table}[h]
+    \centering
+    \caption{Langages et images Docker supportés}
+    \label{tab:langages}
+    \begin{tabular}{llc}
+        \toprule
+        \textbf{Langage} & \textbf{Image Docker} & \textbf{Détection} \\
+        \midrule
+        C/C++ & gcc:latest & g++, gcc, cmake, make \\
+        Python & python:3.11-slim & python, pip, pytest \\
+        Node.js & node:20-alpine & npm, yarn, pnpm \\
+        Java & maven:3.9-eclipse-temurin-21 & mvn, gradle, javac \\
+        Go & golang:1.22-alpine & go build, go test \\
+        Rust & rust:latest & cargo, rustc \\
+        .NET/C\# & mcr.microsoft.com/dotnet/sdk:8.0 & dotnet \\
+        Ruby & ruby:3.3-slim & ruby, gem, bundle \\
+        PHP & php:8.3-cli & php, composer \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Exemple de résultats d'exécution}
+
+Voici un exemple de résultats obtenus lors de l'analyse du projet GreenTrack lui-même :
+
+\begin{table}[h]
+    \centering
+    \caption{Résultats d'exécution sur le projet GreenTrack}
+    \label{tab:resultats_greentrack}
+    \begin{tabular}{lccccc}
+        \toprule
+        \textbf{Job} & \textbf{Image} & \textbf{Durée} & \textbf{CPU} & \textbf{RAM} & \textbf{CO\textsubscript{2}} \\
+        & & (min) & (cores) & (MB) & (g) \\
+        \midrule
+        build-backend & dotnet/sdk:8.0 & 0.25 & 0.89 & 99.26 & 0.45 \\
+        test-backend & dotnet/sdk:8.0 & 0.38 & 1.06 & 120.79 & 0.68 \\
+        build-frontend & node:20-alpine & 2.15 & 0.72 & 256.00 & 2.89 \\
+        \midrule
+        \textbf{Total} & - & \textbf{2.78} & - & - & \textbf{4.02} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Visualisation des métriques}
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            ybar,
+            width=12cm,
+            height=7cm,
+            ylabel={Émissions CO\textsubscript{2} (g)},
+            xlabel={Job},
+            symbolic x coords={build-backend, test-backend, build-frontend},
+            xtick=data,
+            nodes near coords,
+            nodes near coords align={vertical},
+            ymin=0,
+            ymax=4,
+            bar width=1.5cm,
+            fill=greentrack!70
+        ]
+            \addplot coordinates {(build-backend, 0.45) (test-backend, 0.68) (build-frontend, 2.89)};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Émissions CO\textsubscript{2} par job}
+    \label{fig:emissions_par_job}
+\end{figure}
+
+\section{Analyse des résultats}
+
+\subsection{Répartition de l'empreinte carbone}
+
+L'analyse des résultats révèle plusieurs observations importantes :
+
+\begin{enumerate}
+    \item \textbf{Dominance du frontend} : Le build frontend représente 72\% de l'empreinte totale, principalement dû à :
+    \begin{itemize}
+        \item L'installation des dépendances npm/pnpm
+        \item La compilation TypeScript
+        \item La génération des bundles Next.js
+    \end{itemize}
+    
+    \item \textbf{Efficacité du backend .NET} : Les jobs .NET sont relativement efficaces grâce à :
+    \begin{itemize}
+        \item La compilation incrémentale
+        \item L'optimisation du runtime .NET 8
+    \end{itemize}
+    
+    \item \textbf{Impact du carbone embarqué} : Le carbone embarqué représente environ 27\% de l'empreinte totale pour des exécutions courtes.
+\end{enumerate}
+
+\subsection{Décomposition du calcul}
+
+Pour le job \texttt{build-backend} (0.25 min, 0.89 cores, 99.26 MB) :
+
+\begin{align}
+    P_{CPU} &= 10 + (0.89 \times 170) = 161.3 \text{ W} \\
+    P_{RAM} &= 0.0946 \times 0.375 = 0.035 \text{ W} \\
+    P_{total} &= (161.3 + 0.035 + 0.8) \times 1.2 = 194.6 \text{ W} \\
+    E &= \frac{194.6 \times 0.00417}{1000} = 0.000811 \text{ kWh} \\
+    C_{op} &= 0.000811 \times 0.417 = 0.000338 \text{ kg} \\
+    C_{emb} &= \frac{1000}{35040} \times 0.00417 = 0.000119 \text{ kg} \\
+    C_{total} &= 0.000338 + 0.000119 = 0.000457 \text{ kg} = 0.457 \text{ g}
+\end{align}
+
+\section{Comparaison situation initiale / finale}
+
+\begin{table}[h]
+    \centering
+    \caption{Comparaison avant/après}
+    \label{tab:comparaison}
+    \begin{tabularx}{\textwidth}{Xcc}
+        \toprule
+        \textbf{Aspect} & \textbf{Avant} & \textbf{Après} \\
+        \midrule
+        Visibilité empreinte carbone & Aucune & Complète par job \\
+        Exécution des pipelines & Manuelle & Automatisée \\
+        Support multi-langages & N/A & 9 langages \\
+        Isolation des jobs & N/A & Conteneurs dédiés \\
+        Historisation & Aucune & Base de données \\
+        Visualisation & Aucune & Interface web \\
+        Monitoring & Aucun & Prometheus/Grafana \\
+        Traçabilité & Aucune & X-Ray/OpenTelemetry \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\section{Performance du système}
+
+\subsection{Temps d'exécution}
+
+\begin{table}[h]
+    \centering
+    \caption{Temps d'exécution des différentes phases}
+    \label{tab:temps_execution}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Phase} & \textbf{Temps moyen} \\
+        \midrule
+        Clonage Git (projet moyen) & 2-5 s \\
+        Parsing YAML & < 100 ms \\
+        Pull image Docker (si cache) & < 1 s \\
+        Pull image Docker (sans cache) & 10-60 s \\
+        Overhead de mesure & < 5\% \\
+        Calcul empreinte carbone & < 10 ms \\
+        Sauvegarde base de données & < 50 ms \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Consommation de ressources}
+
+Le système \greentrack{} lui-même consomme les ressources suivantes :
+
+\begin{table}[h]
+    \centering
+    \caption{Consommation de ressources de GreenTrack}
+    \label{tab:ressources_greentrack}
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{Conteneur} & \textbf{CPU (idle)} & \textbf{RAM} \\
+        \midrule
+        greentrack-api & < 1\% & 150 MB \\
+        greentrack-frontend & < 1\% & 100 MB \\
+        greentrack-db & < 1\% & 50 MB \\
+        prometheus & < 1\% & 80 MB \\
+        grafana & < 1\% & 100 MB \\
+        \midrule
+        \textbf{Total} & < 5\% & 480 MB \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\section{Limitations identifiées}
+
+\subsection{Limitations techniques}
+
+\begin{enumerate}
+    \item \textbf{Précision des mesures} : La collecte de métriques Docker fournit des snapshots ponctuels, pas une moyenne continue
+    \item \textbf{Dépendances réseau} : Le téléchargement des images Docker peut être lent ou échouer
+    \item \textbf{Format de pipeline} : Seul GitLab CI est actuellement supporté (pas GitHub Actions)
+    \item \textbf{Jobs parallèles} : Les jobs sont exécutés séquentiellement, pas en parallèle
+\end{enumerate}
+
+\subsection{Limitations fonctionnelles}
+
+\begin{enumerate}
+    \item \textbf{Authentification} : Pas de support pour les dépôts privés
+    \item \textbf{Cache} : Pas de cache des dépendances entre exécutions
+    \item \textbf{Artifacts} : Les artifacts de build ne sont pas conservés
+    \item \textbf{Services} : Les services annexes (bases de données de test) ne sont pas supportés
+\end{enumerate}
+
+\section{Perspectives d'amélioration}
+
+\subsection{Court terme}
+
+\begin{itemize}
+    \item Support de GitHub Actions
+    \item Authentification pour dépôts privés
+    \item Cache des images Docker
+    \item Exécution parallèle des jobs
+\end{itemize}
+
+\subsection{Moyen terme}
+
+\begin{itemize}
+    \item Intégration avec les plateformes CI/CD (GitLab, GitHub)
+    \item Recommandations d'optimisation automatiques
+    \item Comparaison entre branches
+    \item Alertes sur dépassement de seuil
+\end{itemize}
+
+\subsection{Long terme}
+
+\begin{itemize}
+    \item Support multi-cloud (AWS, GCP, Azure)
+    \item Machine learning pour prédiction d'empreinte
+    \item Marketplace d'optimisations
+    \item Certification Green Software
+\end{itemize}

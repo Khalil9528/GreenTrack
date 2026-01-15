@@ -1,0 +1,224 @@
+\chapter{État de l'art}
+
+\section{Le Green IT : contexte et enjeux}
+
+\subsection{Définition et périmètre}
+
+Le Green IT, ou informatique verte, désigne l'ensemble des pratiques visant à réduire l'impact environnemental des technologies de l'information et de la communication (TIC). Ce domaine englobe plusieurs dimensions :
+
+\begin{itemize}
+    \item \textbf{Green IT 1.0} : Optimisation de l'infrastructure matérielle (efficacité énergétique des datacenters, recyclage des équipements)
+    \item \textbf{Green IT 1.5} : Optimisation des usages (virtualisation, cloud computing)
+    \item \textbf{Green IT 2.0} : Conception logicielle responsable (éco-conception, sobriété numérique)
+\end{itemize}
+
+\greentrack{} s'inscrit principalement dans la dimension Green IT 2.0, en fournissant des outils de mesure permettant d'orienter les décisions de conception logicielle.
+
+\subsection{Impact environnemental du numérique}
+
+Selon le rapport du Shift Project (2019), le secteur numérique est responsable de :
+
+\begin{table}[h]
+    \centering
+    \caption{Impact environnemental du numérique mondial}
+    \label{tab:impact_numerique}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Indicateur} & \textbf{Valeur} \\
+        \midrule
+        Émissions de GES & 3,7\% des émissions mondiales \\
+        Consommation électrique & 4,2\% de la consommation mondiale \\
+        Croissance annuelle & +9\% par an \\
+        Part des datacenters & 19\% de l'empreinte numérique \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Les processus CI/CD, bien que représentant une fraction de cette empreinte, sont particulièrement intéressants car ils sont :
+\begin{itemize}
+    \item Répétitifs (exécutés à chaque commit)
+    \item Mesurables (environnement contrôlé)
+    \item Optimisables (choix techniques modifiables)
+\end{itemize}
+
+\section{Modèles de calcul d'empreinte carbone}
+
+\subsection{Méthodologie Cloud Carbon Footprint}
+
+La méthodologie Cloud Carbon Footprint (CCF), développée par Thoughtworks, est devenue une référence pour le calcul des émissions liées au cloud computing. Elle repose sur la formule suivante :
+
+\begin{equation}
+    E_{CO_2} = E_{kWh} \times I_{carbone} \times PUE
+\end{equation}
+
+Où :
+\begin{itemize}
+    \item $E_{CO_2}$ : Émissions de CO\textsubscript{2} en kg
+    \item $E_{kWh}$ : Énergie consommée en kWh
+    \item $I_{carbone}$ : Intensité carbone du réseau électrique (kg CO\textsubscript{2}/kWh)
+    \item $PUE$ : Power Usage Effectiveness du datacenter
+\end{itemize}
+
+\subsection{Modèle de consommation énergétique}
+
+La consommation énergétique d'un serveur peut être modélisée par :
+
+\begin{equation}
+    P_{total} = P_{CPU} + P_{RAM} + P_{stockage} + P_{réseau}
+\end{equation}
+
+Avec les approximations suivantes (source : Teads Engineering) :
+
+\begin{table}[h]
+    \centering
+    \caption{Coefficients de consommation énergétique}
+    \label{tab:coefficients_energie}
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{Composant} & \textbf{Formule} & \textbf{Valeur typique} \\
+        \midrule
+        CPU (idle) & $P_{min}$ & 10 W \\
+        CPU (100\%) & $P_{max}$ & 180 W (TDP) \\
+        RAM & $0,375 \times GB$ & 0,375 W/GB \\
+        SSD (idle) & - & 0,5 W \\
+        SSD (actif) & - & 2 W \\
+        Réseau & $0,06 \times Gbps$ & 0,06 W/Gbps \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Carbone embarqué}
+
+Au-delà du carbone opérationnel, le carbone embarqué (embodied carbon) représente les émissions liées à la fabrication des équipements. Pour un serveur typique :
+
+\begin{equation}
+    C_{embarqué} = \frac{C_{fabrication}}{T_{vie}} \times T_{utilisation}
+\end{equation}
+
+Avec $C_{fabrication} \approx 1000$ kg CO\textsubscript{2} et $T_{vie} \approx 4$ ans.
+
+\section{Outils existants}
+
+\subsection{Cloud Carbon Footprint (CCF)}
+
+CCF est un outil open-source permettant de mesurer l'empreinte carbone des workloads cloud sur AWS, GCP et Azure. Ses caractéristiques principales sont :
+
+\begin{itemize}
+    \item Intégration avec les APIs de facturation cloud
+    \item Dashboard de visualisation
+    \item Recommandations d'optimisation
+\end{itemize}
+
+\textbf{Limitations} : CCF se concentre sur les ressources cloud provisionnées et ne permet pas l'analyse fine des pipelines CI/CD.
+
+\subsection{CodeCarbon}
+
+CodeCarbon est une bibliothèque Python permettant de mesurer l'empreinte carbone de l'exécution de code. Elle offre :
+
+\begin{itemize}
+    \item Mesure en temps réel de la consommation
+    \item Support multi-plateforme
+    \item Intégration avec les frameworks ML
+\end{itemize}
+
+\textbf{Limitations} : Orientée vers le code Python et le machine learning, peu adaptée aux pipelines CI/CD multi-langages.
+
+\subsection{Green Metrics Tool}
+
+Développé par Green Coding Berlin, cet outil permet de mesurer l'empreinte carbone de conteneurs Docker. Il propose :
+
+\begin{itemize}
+    \item Mesure au niveau conteneur
+    \item Comparaison entre différentes implémentations
+    \item API REST pour l'intégration
+\end{itemize}
+
+\textbf{Limitations} : Nécessite une configuration manuelle des conteneurs à mesurer.
+
+\subsection{Tableau comparatif}
+
+\begin{table}[h]
+    \centering
+    \caption{Comparaison des outils de mesure d'empreinte carbone}
+    \label{tab:comparaison_outils}
+    \begin{tabularx}{\textwidth}{Xcccc}
+        \toprule
+        \textbf{Critère} & \textbf{CCF} & \textbf{CodeCarbon} & \textbf{GMT} & \textbf{GreenTrack} \\
+        \midrule
+        Analyse CI/CD & \xmark & \xmark & Partiel & \cmark \\
+        Multi-langages & \cmark & \xmark & \cmark & \cmark \\
+        Clonage auto Git & \xmark & \xmark & \xmark & \cmark \\
+        Exécution isolée & \xmark & \xmark & \cmark & \cmark \\
+        Interface web & \cmark & \xmark & \cmark & \cmark \\
+        Open source & \cmark & \cmark & \cmark & \cmark \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\section{Technologies utilisées}
+
+\subsection{.NET 8 et ASP.NET Core}
+
+.NET 8 est la dernière version LTS (Long Term Support) du framework Microsoft. Il offre :
+
+\begin{itemize}
+    \item Performances améliorées (jusqu'à 20\% plus rapide que .NET 7)
+    \item Support natif des conteneurs
+    \item API minimales pour les microservices
+    \item Entity Framework Core 8 pour l'accès aux données
+\end{itemize}
+
+\subsection{Docker et conteneurisation}
+
+Docker permet l'isolation des environnements d'exécution. Les concepts clés utilisés dans \greentrack{} sont :
+
+\begin{itemize}
+    \item \textbf{Images} : Templates immuables pour créer des conteneurs
+    \item \textbf{Conteneurs} : Instances d'exécution isolées
+    \item \textbf{Volumes} : Persistance des données
+    \item \textbf{Networks} : Communication inter-conteneurs
+    \item \textbf{Docker Compose} : Orchestration multi-conteneurs
+\end{itemize}
+
+\subsection{Next.js et React}
+
+Next.js est un framework React offrant :
+
+\begin{itemize}
+    \item Rendu côté serveur (SSR) et génération statique (SSG)
+    \item Routage basé sur le système de fichiers
+    \item Optimisation automatique des images
+    \item Support TypeScript natif
+\end{itemize}
+
+\subsection{PostgreSQL}
+
+PostgreSQL est le système de gestion de base de données relationnelle choisi pour :
+
+\begin{itemize}
+    \item Sa robustesse et sa fiabilité
+    \item Son support des types JSON
+    \item Sa compatibilité avec Entity Framework Core
+    \item Sa licence open source
+\end{itemize}
+
+\subsection{Observabilité}
+
+L'observabilité de l'application repose sur trois piliers :
+
+\begin{enumerate}
+    \item \textbf{Métriques} : Prometheus pour la collecte, Grafana pour la visualisation
+    \item \textbf{Traces} : OpenTelemetry et AWS X-Ray pour le tracing distribué
+    \item \textbf{Logs} : Journalisation structurée avec Microsoft.Extensions.Logging
+\end{enumerate}
+
+\section{Synthèse}
+
+L'état de l'art révèle un besoin non couvert par les outils existants : la mesure automatisée de l'empreinte carbone des pipelines CI/CD avec support multi-langages et exécution isolée. \greentrack{} vise à combler ce manque en proposant une solution intégrée combinant :
+
+\begin{itemize}
+    \item Les modèles de calcul reconnus (CCF, Teads)
+    \item L'isolation par conteneurisation (Docker)
+    \item L'automatisation du processus (clonage, détection, exécution)
+    \item La visualisation des résultats (interface web)
+\end{itemize}

@@ -1,0 +1,551 @@
+\chapter{Actions réalisées}
+
+\section{Démarche méthodologique}
+
+\subsection{Approche de développement}
+
+Le développement de \greentrack{} a suivi une approche itérative et incrémentale, permettant de valider chaque composant avant de passer au suivant. Les principales phases ont été :
+
+\begin{enumerate}
+    \item \textbf{Phase 1 - Prototype} : Validation du concept avec un pipeline simple
+    \item \textbf{Phase 2 - Architecture} : Mise en place de l'infrastructure Docker Compose
+    \item \textbf{Phase 3 - Backend} : Développement des services métier
+    \item \textbf{Phase 4 - Frontend} : Création de l'interface utilisateur
+    \item \textbf{Phase 5 - Intégration} : Tests et optimisations
+\end{enumerate}
+
+\subsection{Outils de développement}
+
+\begin{table}[h]
+    \centering
+    \caption{Outils utilisés pour le développement}
+    \begin{tabular}{ll}
+        \toprule
+        \textbf{Catégorie} & \textbf{Outil} \\
+        \midrule
+        IDE & Visual Studio Code, Gitpod \\
+        Versionnement & Git, GitLab \\
+        Conteneurisation & Docker, Docker Compose \\
+        Base de données & PostgreSQL 15 \\
+        Tests & xUnit, dotnet test \\
+        Documentation & LaTeX \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\section{Architecture technique détaillée}
+
+\subsection{Diagramme d'architecture globale}
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        node distance=1.5cm,
+        container/.style={rectangle, draw, rounded corners, fill=blue!10, minimum width=2.5cm, minimum height=1cm, align=center},
+        database/.style={cylinder, draw, shape border rotate=90, aspect=0.25, fill=orange!20, minimum width=1.5cm, minimum height=1cm},
+        network/.style={rectangle, draw, dashed, minimum width=14cm, minimum height=8cm},
+        arrow/.style={->, thick}
+    ]
+        % Réseau Docker
+        \node[network, label=above:{\textbf{greentrack-net (Docker Network)}}] (network) at (0,0) {};
+        
+        % Conteneurs
+        \node[container, fill=green!20] (frontend) at (-4,2) {Frontend\\(Next.js)\\:3001};
+        \node[container, fill=yellow!20] (api) at (0,2) {Backend API\\(.NET 8)\\:5000};
+        \node[database] (db) at (4,2) {PostgreSQL\\:5432};
+        
+        \node[container, fill=purple!20] (prometheus) at (-4,-1) {Prometheus\\:9090};
+        \node[container, fill=purple!20] (grafana) at (0,-1) {Grafana\\:3000};
+        \node[container, fill=red!20] (xray) at (4,-1) {X-Ray\\Daemon\\:2000};
+        
+        \node[container, fill=gray!20] (dynamodb) at (-4,-3) {DynamoDB\\Local\\:8000};
+        \node[container, fill=gray!20] (cadvisor) at (0,-3) {cAdvisor\\:8080};
+        
+        % Conteneurs de jobs (dynamiques)
+        \node[container, fill=cyan!20, dashed] (job1) at (4,-3) {Job\\Container\\(dynamique)};
+        
+        % Flèches
+        \draw[arrow] (frontend) -- (api);
+        \draw[arrow] (api) -- (db);
+        \draw[arrow] (api) -- (xray);
+        \draw[arrow] (prometheus) -- (api);
+        \draw[arrow] (prometheus) -- (cadvisor);
+        \draw[arrow] (grafana) -- (prometheus);
+        \draw[arrow, dashed] (api) -- (job1);
+    \end{tikzpicture}
+    \caption{Architecture des conteneurs Docker}
+    \label{fig:docker_architecture}
+\end{figure}
+
+\subsection{Configuration Docker Compose}
+
+Le fichier \texttt{docker-compose.yml} définit l'ensemble des services :
+
+\begin{lstlisting}[language=yaml, caption={Extrait de docker-compose.yml}]
+services:
+  greentrack-api:
+    build: ./GreenTrack.Backend
+    container_name: greentrack-api
+    depends_on:
+      greentrack-db:
+        condition: service_healthy
+    ports:
+      - "5000:5000"
+    environment:
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - AWS_XRAY_DAEMON_ADDRESS=xray-daemon:2000
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - greentrack-net
+
+  greentrack-db:
+    image: postgres:15
+    container_name: greentrack-db
+    environment:
+      POSTGRES_DB: greentrack
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - greentrack-net
+\end{lstlisting}
+
+\section{Implémentation du Backend}
+
+\subsection{Structure du projet}
+
+\begin{verbatim}
+GreenTrack.Backend/
+├── Controllers/
+│   ├── PipelinesController.cs
+│   ├── ProjectsController.cs
+│   └── MetricsController.cs
+├── Services/
+│   ├── PipelineService.cs
+│   ├── DockerService.cs
+│   ├── CarbonCalculationService.cs
+│   └── PrometheusService.cs
+├── Models/
+│   ├── Project.cs
+│   └── Pipeline.cs
+├── Data/
+│   └── GreenTrackContext.cs
+├── Migrations/
+└── Program.cs
+\end{verbatim}
+
+\subsection{Modèles de données}
+
+\subsubsection{Entité Project}
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Modèle Project}]
+public class Project
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public string Url { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public ICollection<Pipeline> Pipelines { get; set; }
+}
+\end{lstlisting}
+
+\subsubsection{Entité Pipeline}
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Modèle Pipeline}]
+public class Pipeline
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public DateTime RunDate { get; set; }
+    public double DurationMinutes { get; set; }
+    public double CpuUsage { get; set; }      // Watts
+    public double MemoryUsage { get; set; }   // Watts
+    public double CarbonKg { get; set; }      // kg CO2e
+    public int ProjectId { get; set; }
+    public Project Project { get; set; }
+}
+\end{lstlisting}
+
+\subsection{Service PipelineService}
+
+Le \texttt{PipelineService} est le composant central orchestrant le processus d'analyse. Son flux d'exécution est illustré par le diagramme de séquence suivant :
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        node distance=0.5cm,
+        participant/.style={rectangle, draw, fill=blue!20, minimum width=2cm, minimum height=0.8cm},
+        lifeline/.style={dashed},
+        message/.style={->, thick},
+        return/.style={->, dashed}
+    ]
+        % Participants
+        \node[participant] (controller) at (0,0) {Controller};
+        \node[participant] (pipeline) at (4,0) {PipelineService};
+        \node[participant] (docker) at (8,0) {DockerService};
+        \node[participant] (carbon) at (12,0) {CarbonService};
+        
+        % Lignes de vie
+        \draw[lifeline] (0,-0.5) -- (0,-12);
+        \draw[lifeline] (4,-0.5) -- (4,-12);
+        \draw[lifeline] (8,-0.5) -- (8,-12);
+        \draw[lifeline] (12,-0.5) -- (12,-12);
+        
+        % Messages
+        \draw[message] (0,-1) -- node[above, font=\small] {AddProjectFromGitAsync(url)} (4,-1);
+        \draw[message] (4,-2) -- node[above, font=\small] {Clone(url)} (4,-2.5);
+        \draw[message] (4,-3) -- node[above, font=\small] {DetectPipelines()} (4,-3.5);
+        \draw[message] (4,-4.5) -- node[above, font=\small] {RunRealPipelineAsync()} (8,-4.5);
+        \draw[message] (8,-5.5) -- node[above, font=\small] {ParseGitlabCi()} (8,-6);
+        \draw[message] (8,-6.5) -- node[above, font=\small] {CreateContainer()} (8,-7);
+        \draw[message] (8,-7.5) -- node[above, font=\small] {StartContainer()} (8,-8);
+        \draw[message] (8,-8.5) -- node[above, font=\small] {CollectMetrics()} (8,-9);
+        \draw[return] (8,-9.5) -- node[above, font=\small] {[duration, cpu, ram]} (4,-9.5);
+        \draw[message] (4,-10) -- node[above, font=\small] {CalculateWithBreakdown()} (12,-10);
+        \draw[return] (12,-10.5) -- node[above, font=\small] {CarbonBreakdown} (4,-10.5);
+        \draw[return] (4,-11) -- node[above, font=\small] {SaveToDatabase()} (0,-11);
+    \end{tikzpicture}
+    \caption{Diagramme de séquence du processus d'analyse}
+    \label{fig:sequence_diagram}
+\end{figure}
+
+\subsubsection{Méthode principale AddProjectFromGitAsync}
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Méthode AddProjectFromGitAsync (extrait)}]
+public async Task AddProjectFromGitAsync(string gitUrl)
+{
+    string basePath = Path.Combine(Directory.GetCurrentDirectory(), 
+                                   "ClonedProjects");
+    Directory.CreateDirectory(basePath);
+    
+    string repoName = Path.GetFileNameWithoutExtension(gitUrl.TrimEnd('/'));
+    string repoPath = Path.Combine(basePath, repoName);
+    
+    // 1. Clonage du depot
+    Repository.Clone(gitUrl, repoPath);
+    
+    // 2. Detection des pipelines
+    var pipelines = DetectPipelines(repoPath);
+    
+    // 3. Execution de chaque pipeline
+    foreach (var pipelinePath in pipelines)
+    {
+        var metrics = await _docker.RunRealPipelineAsync(pipelinePath);
+        
+        // 4. Ignorer les pipelines sans jobs
+        if (metrics[0] == 0 && metrics[1] == 0 && metrics[2] == 0)
+        {
+            Console.WriteLine($"Pipeline '{Path.GetFileName(pipelinePath)}' " +
+                            "ignoree (aucun job executable)");
+            continue;
+        }
+        
+        // 5. Calcul de l'empreinte carbone
+        var carbonBreakdown = _carbon.CalculateWithBreakdown(
+            cpuCores: metrics[1],
+            memoryBytes: metrics[2],
+            durationMinutes: metrics[0],
+            region: "cloud"
+        );
+        
+        // 6. Sauvegarde en base
+        pipelineResults.Add(new Pipeline { ... });
+    }
+}
+\end{lstlisting}
+
+\subsection{Service DockerService}
+
+Le \texttt{DockerService} gère l'interaction avec le daemon Docker via la bibliothèque \texttt{Docker.DotNet}.
+
+\subsubsection{Détection automatique d'image}
+
+Une fonctionnalité clé est la détection automatique de l'image Docker appropriée en fonction du contenu des scripts :
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Méthode DetectImage}]
+private string DetectImage(
+    Dictionary<string, (string Image, List<string> Script)> jobs, 
+    string combinedScript)
+{
+    // 1. Utiliser l'image specifiee dans le YAML si presente
+    foreach (var job in jobs.Values)
+    {
+        if (!string.IsNullOrEmpty(job.Image) && job.Image != "alpine")
+            return job.Image;
+    }
+    
+    // 2. Detection automatique basee sur les commandes
+    string scriptLower = combinedScript.ToLowerInvariant();
+    
+    if (scriptLower.Contains("dotnet"))
+        return "mcr.microsoft.com/dotnet/sdk:8.0";
+    
+    if (scriptLower.Contains("npm") || scriptLower.Contains("pnpm"))
+        return "node:20-alpine";
+    
+    if (scriptLower.Contains("python") || scriptLower.Contains("pip"))
+        return "python:3.11-slim";
+    
+    if (scriptLower.Contains("g++") || scriptLower.Contains("gcc"))
+        return "gcc:latest";
+    
+    if (scriptLower.Contains("mvn") || scriptLower.Contains("gradle"))
+        return "maven:3.9-eclipse-temurin-21";
+    
+    if (scriptLower.Contains("go build"))
+        return "golang:1.22-alpine";
+    
+    // Image par defaut
+    return "alpine:latest";
+}
+\end{lstlisting}
+
+\subsubsection{Exécution isolée des jobs}
+
+Chaque job est exécuté dans un conteneur dédié :
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Exécution d'un job (extrait)}]
+foreach (var (jobName, (jobImage, jobScript)) in jobs)
+{
+    // Determiner l'image
+    string image = !string.IsNullOrEmpty(jobImage) && jobImage != "alpine"
+        ? jobImage
+        : DetectImage(...);
+    
+    // Creer le conteneur
+    var container = await _docker.Containers.CreateContainerAsync(
+        new CreateContainerParameters
+        {
+            Image = image,
+            Name = $"job_{jobName}_{Guid.NewGuid().ToString()[..6]}",
+            WorkingDir = "/src",
+            Cmd = new[] { "sh", "-c", string.Join(" && ", jobScript) },
+            Tty = true,
+            HostConfig = new HostConfig
+            {
+                NetworkMode = "greentrack_greentrack-net",
+                Binds = new[] { $"{projectDir}:/src" }
+            }
+        });
+    
+    // Demarrer et mesurer
+    var stopwatch = Stopwatch.StartNew();
+    await _docker.Containers.StartContainerAsync(container.ID, null);
+    
+    // Collecter les metriques
+    double jobCpu = 0, jobRam = 0;
+    // ... (collecte via Docker Stats API)
+    
+    // Attendre la fin
+    await _docker.Containers.WaitContainerAsync(container.ID);
+    stopwatch.Stop();
+    
+    // Nettoyer
+    await _docker.Containers.RemoveContainerAsync(container.ID, 
+        new ContainerRemoveParameters { Force = true });
+}
+\end{lstlisting}
+
+\subsection{Service CarbonCalculationService}
+
+Ce service implémente les modèles de calcul d'empreinte carbone basés sur les méthodologies Cloud Carbon Footprint et Teads Engineering.
+
+\subsubsection{Constantes du modèle}
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Constantes de calcul}]
+// Consommation energetique (Watts)
+private const double CPU_TDP_WATTS = 180.0;        // TDP CPU serveur
+private const double CPU_MIN_WATTS = 10.0;         // CPU idle
+private const double MEMORY_POWER_PER_GB = 0.375;  // DDR4
+
+// Efficacite datacenter
+private const double PUE = 1.58;                   // Moyenne mondiale
+private const double PUE_CLOUD = 1.2;              // Cloud providers
+
+// Intensite carbone (kg CO2e/kWh)
+private const double CARBON_INTENSITY_GLOBAL = 0.475;
+private const double CARBON_INTENSITY_EU = 0.276;
+private const double CARBON_INTENSITY_US = 0.417;
+
+// Carbone embarque
+private const double EMBODIED_CARBON_SERVER_KG = 1000.0;
+private const double SERVER_LIFESPAN_HOURS = 35040.0;  // 4 ans
+\end{lstlisting}
+
+\subsubsection{Algorithme de calcul}
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Méthode CalculateWithBreakdown}]
+public CarbonBreakdown CalculateWithBreakdown(
+    double cpuCores,
+    double memoryBytes,
+    double durationMinutes,
+    string region = "global")
+{
+    double durationHours = durationMinutes / 60.0;
+    
+    // 1. Puissance CPU
+    double cpuUtilization = Math.Min(cpuCores, 1.0);
+    double cpuPowerPerCore = CPU_MIN_WATTS + 
+        (cpuUtilization * (CPU_TDP_WATTS - CPU_MIN_WATTS));
+    double totalCpuWatts = cpuPowerPerCore * Math.Max(cpuCores, 1.0);
+    
+    // 2. Puissance memoire
+    double memoryGB = memoryBytes / (1024.0 * 1024.0 * 1024.0);
+    double memoryWatts = memoryGB * MEMORY_POWER_PER_GB;
+    
+    // 3. Puissance totale avec PUE
+    double totalWatts = totalCpuWatts + memoryWatts + 0.8 + 0.006;
+    double pue = region == "cloud" ? PUE_CLOUD : PUE;
+    double totalWattsWithPUE = totalWatts * pue;
+    
+    // 4. Energie consommee
+    double energyKwh = (totalWattsWithPUE * durationHours) / 1000.0;
+    
+    // 5. Carbone operationnel
+    double carbonIntensity = GetCarbonIntensity(region);
+    double operationalCarbon = energyKwh * carbonIntensity;
+    
+    // 6. Carbone embarque
+    double embodiedCarbon = (EMBODIED_CARBON_SERVER_KG / 
+        SERVER_LIFESPAN_HOURS) * durationHours;
+    
+    return new CarbonBreakdown
+    {
+        CpuWatts = totalCpuWatts,
+        MemoryWatts = memoryWatts,
+        EnergyKwh = energyKwh,
+        OperationalCarbonKg = operationalCarbon,
+        EmbodiedCarbonKg = embodiedCarbon,
+        TotalCarbonKg = operationalCarbon + embodiedCarbon
+    };
+}
+\end{lstlisting}
+
+\section{Implémentation du Frontend}
+
+\subsection{Structure du projet Next.js}
+
+\begin{verbatim}
+front/
+├── app/
+│   ├── layout.tsx
+│   ├── page.tsx
+│   └── projects/
+│       └── [id]/
+│           └── page.tsx
+├── components/
+│   ├── ui/
+│   ├── ProjectCard.tsx
+│   ├── PipelineChart.tsx
+│   └── CarbonMetrics.tsx
+├── hooks/
+│   └── useProjects.ts
+├── lib/
+│   └── api.ts
+└── styles/
+    └── globals.css
+\end{verbatim}
+
+\subsection{Composants principaux}
+
+L'interface utilisateur est construite avec des composants React réutilisables, utilisant la bibliothèque shadcn/ui pour le design system.
+
+\section{Intégration et observabilité}
+
+\subsection{Configuration AWS X-Ray}
+
+L'intégration avec AWS X-Ray permet le tracing distribué des requêtes :
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Configuration X-Ray dans Program.cs}]
+// Initialisation du recorder X-Ray
+AWSXRayRecorder.InitializeInstance();
+
+// Middleware X-Ray (doit etre place tot dans le pipeline)
+app.UseXRay("GreenTrack.Backend");
+\end{lstlisting}
+
+\subsection{Configuration OpenTelemetry}
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Configuration OpenTelemetry}]
+builder.Services.AddOpenTelemetry()
+    .WithTracing(builder => builder
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddSource("GreenTrack")
+        .AddOtlpExporter());
+\end{lstlisting}
+
+\subsection{Métriques Prometheus}
+
+Les métriques sont exposées via l'endpoint \texttt{/metrics} :
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Configuration Prometheus}]
+app.UseHttpMetrics();  // Metriques HTTP automatiques
+app.MapMetrics("/metrics");  // Endpoint Prometheus
+\end{lstlisting}
+
+\section{Tests et validation}
+
+\subsection{Tests unitaires}
+
+Les tests unitaires sont implémentés avec xUnit :
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Exemple de test unitaire}]
+public class CarbonCalculationServiceTests
+{
+    private readonly CarbonCalculationService _service;
+    
+    public CarbonCalculationServiceTests()
+    {
+        _service = new CarbonCalculationService();
+    }
+    
+    [Fact]
+    public void CalculateWithBreakdown_WithValidInputs_ReturnsPositiveCarbon()
+    {
+        // Arrange
+        double cpuCores = 0.5;
+        double memoryBytes = 256 * 1024 * 1024; // 256 MB
+        double durationMinutes = 5.0;
+        
+        // Act
+        var result = _service.CalculateWithBreakdown(
+            cpuCores, memoryBytes, durationMinutes, "cloud");
+        
+        // Assert
+        Assert.True(result.TotalCarbonKg > 0);
+        Assert.True(result.EnergyKwh > 0);
+    }
+}
+\end{lstlisting}
+
+\subsection{Pipeline CI/CD du projet}
+
+Le projet utilise GitLab CI pour son propre pipeline :
+
+\begin{lstlisting}[language=yaml, caption={.gitlab-ci.yml du projet}]
+stages:
+  - build
+  - test
+  - docker
+
+build-backend:
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  script:
+    - cd GreenTrack.Backend
+    - dotnet restore
+    - dotnet build --configuration Release --no-restore
+
+test-backend:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  script:
+    - cd GreenTrack.Backend.Tests
+    - dotnet test --configuration Release
+\end{lstlisting}

@@ -1,0 +1,15 @@
+{
+"SamplingRule":{
+    "RuleName": "GreenTrack",
+    "ResourceARN": "*",
+    "Priority": 9000,
+    "FixedRate": 0.1,
+    "ReservoirSize": 5,
+    "ServiceName": "GreenTrack.Backend",
+    "ServiceType": "*",
+    "Host": "*",
+    "HTTPMethod": "*",
+    "URLPath": "*",
+    "Version": 1
+    }
+}

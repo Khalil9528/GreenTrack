@@ -1,4 +1,4 @@
-﻿using Docker.DotNet;
+using Docker.DotNet;
 using Docker.DotNet.Models;
 using System.Diagnostics;
 using System.Text;
@@ -38,6 +38,92 @@ namespace GreenTrack.Backend.Services
             {
                 Console.WriteLine($"❌ Impossible de se connecter à Docker : {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Détecte l'image Docker à utiliser en fonction du YAML ou du contenu des scripts.
+        /// </summary>
+        private string DetectImage(Dictionary<string, (string Image, List<string> Script)> jobs, string combinedScript)
+        {
+            // 1. Check if any job specifies an image (use the first non-alpine one)
+            foreach (var job in jobs.Values)
+            {
+                if (!string.IsNullOrEmpty(job.Image) && job.Image != "alpine")
+                {
+                    Console.WriteLine($"📦 Image détectée depuis YAML : {job.Image}");
+                    return job.Image;
+                }
+            }
+
+            // 2. Auto-detect based on script content
+            string scriptLower = combinedScript.ToLowerInvariant();
+
+            // C/C++
+            if (scriptLower.Contains("g++") || scriptLower.Contains("gcc") || scriptLower.Contains("cmake") || scriptLower.Contains("make"))
+            {
+                Console.WriteLine("⚙️ Détection C/C++ → Image : gcc:latest");
+                return "gcc:latest";
+            }
+
+            // Python
+            if (scriptLower.Contains("python") || scriptLower.Contains("pip ") || scriptLower.Contains("pytest") || scriptLower.Contains("poetry"))
+            {
+                Console.WriteLine("🐍 Détection Python → Image : python:3.11-slim");
+                return "python:3.11-slim";
+            }
+
+            // Node.js / JavaScript / TypeScript
+            if (scriptLower.Contains("npm ") || scriptLower.Contains("yarn") || scriptLower.Contains("pnpm") || scriptLower.Contains("node "))
+            {
+                Console.WriteLine("📦 Détection Node.js → Image : node:20-alpine");
+                return "node:20-alpine";
+            }
+
+            // Java / Maven / Gradle
+            if (scriptLower.Contains("mvn ") || scriptLower.Contains("gradle") || scriptLower.Contains("javac"))
+            {
+                Console.WriteLine("☕ Détection Java → Image : maven:3.9-eclipse-temurin-21");
+                return "maven:3.9-eclipse-temurin-21";
+            }
+
+            // Go
+            if (scriptLower.Contains("go build") || scriptLower.Contains("go test") || scriptLower.Contains("go run"))
+            {
+                Console.WriteLine("🐹 Détection Go → Image : golang:1.22-alpine");
+                return "golang:1.22-alpine";
+            }
+
+            // Rust
+            if (scriptLower.Contains("cargo") || scriptLower.Contains("rustc"))
+            {
+                Console.WriteLine("🦀 Détection Rust → Image : rust:latest");
+                return "rust:latest";
+            }
+
+            // .NET / C#
+            if (scriptLower.Contains("dotnet"))
+            {
+                Console.WriteLine("🔷 Détection .NET → Image : mcr.microsoft.com/dotnet/sdk:8.0");
+                return "mcr.microsoft.com/dotnet/sdk:8.0";
+            }
+
+            // Ruby
+            if (scriptLower.Contains("ruby") || scriptLower.Contains("gem ") || scriptLower.Contains("bundle"))
+            {
+                Console.WriteLine("💎 Détection Ruby → Image : ruby:3.3-slim");
+                return "ruby:3.3-slim";
+            }
+
+            // PHP
+            if (scriptLower.Contains("php") || scriptLower.Contains("composer"))
+            {
+                Console.WriteLine("🐘 Détection PHP → Image : php:8.3-cli");
+                return "php:8.3-cli";
+            }
+
+            // Default: use alpine with common tools
+            Console.WriteLine("🔧 Aucun langage détecté → Image par défaut : alpine:latest");
+            return "alpine:latest";
         }
 
         // 🧩 Lecture du fichier .gitlab-ci.yml
@@ -91,7 +177,7 @@ namespace GreenTrack.Backend.Services
             return jobs;
         }
 
-        // 🚀 Exécution réelle du pipeline
+        // 🚀 Exécution réelle du pipeline - chaque job est exécuté séparément
         public async Task<List<double>> RunRealPipelineAsync(string pipelinePath)
         {
             Console.WriteLine($"\n🚀 DÉBUT EXÉCUTION PIPELINE → {pipelinePath}");
@@ -112,183 +198,175 @@ namespace GreenTrack.Backend.Services
                 return new List<double> { 0, 0, 0 };
             }
 
-            // Combine tous les scripts en une seule commande shell
-            string combinedScript = string.Join(" && ", jobs.SelectMany(j => j.Value.Script));
-            string image = "gcc:latest"; // 🔧 Forçage image C++
+            // Métriques agrégées
+            double totalDurationMinutes = 0;
+            double maxCpu = 0;
+            double maxRam = 0;
+            var pipelineStopwatch = Stopwatch.StartNew();
 
-            if (combinedScript.Contains("g++"))
+            // Exécuter chaque job séparément
+            foreach (var (jobName, (jobImage, jobScript)) in jobs)
             {
-                Console.WriteLine("⚙️ Détection de compilation C++ → Forçage image : gcc:latest");
-                image = "gcc:latest";
-            }
+                Console.WriteLine($"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+                Console.WriteLine($"▶️ JOB: {jobName}");
+                Console.WriteLine($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
 
-            Console.WriteLine($"📦 Téléchargement de l’image {image}...");
-            await _docker.Images.CreateImageAsync(
-                new ImagesCreateParameters { FromImage = image },
-                null,
-                new Progress<JSONMessage>(m =>
-                {
-                    if (!string.IsNullOrEmpty(m.Status))
-                        Console.WriteLine(m.Status);
-                })
-            );
+                // Déterminer l'image pour ce job
+                string image = !string.IsNullOrEmpty(jobImage) && jobImage != "alpine"
+                    ? jobImage
+                    : DetectImage(
+                        new Dictionary<string, (string, List<string>)> { { jobName, (jobImage, jobScript) } },
+                        string.Join(" ", jobScript)
+                    );
 
-            string containerName = $"pipeline_{Path.GetFileName(projectDir)}_{Guid.NewGuid().ToString()[..6]}";
-            Console.WriteLine($"📦 Création du conteneur : {containerName}");
+                Console.WriteLine($"   📦 Image: {image}");
+                Console.WriteLine($"   📜 Script: {string.Join(" && ", jobScript)}");
 
-            /*var container = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
-            {
-                Image = image,
-                Name = containerName,
-                WorkingDir = "/src",
-                Cmd = new[] { "sh", "-c", combinedScript },
-                Tty = true
-            });
-*/
-            // Création du conteneur pipeline
-            var container = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
-            {
-                Image = image,
-                Name = containerName,
-                WorkingDir = "/src",
-                Cmd = new[] { "sh", "-c", combinedScript },
-                Tty = true,
-                HostConfig = new HostConfig
-                {
-                    NetworkMode = "greentrack_greentrack-net", // 🔥 le réseau Docker Compose
-                    Binds = new[] { $"{projectDir}:/src" }
-                }
-            });
-
-            // 🔗 Ajout explicite au réseau (sécurité supplémentaire)
-            await _docker.Networks.ConnectNetworkAsync("greentrack_greentrack-net", new NetworkConnectParameters
-            {
-                Container = container.ID
-            });
-
-            // 🧱 Création manuelle de l’archive TAR du projet
-            string tarPath = Path.Combine(Path.GetTempPath(), $"{containerName}.tar");
-            if (File.Exists(tarPath)) File.Delete(tarPath);
-
-            Console.WriteLine($"📦 Création de l’archive TAR pour {projectDir}...");
-            var tarProcess = new ProcessStartInfo
-            {
-                FileName = "tar",
-                Arguments = $"-cf \"{tarPath}\" -C \"{projectDir}\" .",
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-            var process = Process.Start(tarProcess);
-            process.WaitForExit();
-
-            if (process.ExitCode != 0)
-            {
-                string error = process.StandardError.ReadToEnd();
-                Console.WriteLine($"❌ Erreur création TAR : {error}");
-                return new List<double> { 0, 0, 0 };
-            }
-            Console.WriteLine($"✅ Archive TAR créée : {tarPath}");
-
-            // 🧩 Envoi de l’archive au conteneur
-            Console.WriteLine("📤 Copie du projet vers le conteneur...");
-            using (var stream = File.OpenRead(tarPath))
-            {
-                await _docker.Containers.ExtractArchiveToContainerAsync(
-                    container.ID,
-                    new ContainerPathStatParameters { Path = "/src" },
-                    stream
-                );
-            }
-            
-            Console.WriteLine($"▶️ Démarrage du conteneur {containerName}...");
-            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-            await _docker.Containers.StartContainerAsync(container.ID, null);
-            
-            // Collect metrics using Docker inspect after a delay
-            double cpu = 0;
-            double ram = 0;
-            
-            // Start monitoring task
-            var monitorTask = Task.Run(async () =>
-            {
-                await Task.Delay(2000); // Wait for container to start working
+                // Télécharger l'image
                 try
                 {
-                    var inspect = await _docker.Containers.InspectContainerAsync(container.ID);
-                    if (inspect.State.Running)
-                    {
-                        // Get stats snapshot
-                        var progress = new Progress<ContainerStatsResponse>(stats =>
+                    await _docker.Images.CreateImageAsync(
+                        new ImagesCreateParameters { FromImage = image },
+                        null,
+                        new Progress<JSONMessage>(m =>
                         {
-                            if (stats.CPUStats?.CPUUsage?.TotalUsage > 0)
-                            {
-                                var cpuDelta = stats.CPUStats.CPUUsage.TotalUsage - (stats.PreCPUStats?.CPUUsage?.TotalUsage ?? 0);
-                                var systemDelta = stats.CPUStats.SystemUsage - (stats.PreCPUStats?.SystemUsage ?? 0);
-                                cpu = systemDelta > 0 ? (cpuDelta / (double)systemDelta) * stats.CPUStats.OnlineCPUs : 0;
-                                ram = stats.MemoryStats?.Usage ?? 0;
-                                Console.WriteLine($"📊 Stats snapshot: CPU={cpu:F2} cores, RAM={ram / 1e6:F2} MB");
-                            }
-                        });
-                        
-                        await _docker.Containers.GetContainerStatsAsync(
-                            container.ID,
-                            new ContainerStatsParameters { Stream = false },
-                            progress,
-                            CancellationToken.None
-                        );
-                    }
+                            if (!string.IsNullOrEmpty(m.Status) && (m.Status.Contains("Pull") || m.Status.Contains("Download")))
+                                Console.WriteLine($"      {m.Status}");
+                        })
+                    );
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"⚠️ Stats collection failed: {ex.Message}");
+                    Console.WriteLine($"   ❌ Erreur pull image: {ex.Message}");
+                    continue;
                 }
-            });
-            
-            // Wait for container to finish
-            await _docker.Containers.WaitContainerAsync(container.ID);
-            stopwatch.Stop();
-            double durationMinutes = stopwatch.Elapsed.TotalMinutes;
-            
-            // Wait for monitoring to complete
-            await Task.WhenAny(monitorTask, Task.Delay(1000));
-            
-            Console.WriteLine($"⏱️ Durée: {durationMinutes:F2} min | CPU: {cpu:F2} cores | RAM: {ram / 1e6:F2} MB");
 
+                // Construire le script du job
+                string jobScriptCombined = string.Join(" && ", jobScript);
+                string containerName = $"job_{jobName.Replace("-", "_")}_{Guid.NewGuid().ToString()[..6]}";
 
+                try
+                {
+                    // Créer le conteneur
+                    var container = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
+                    {
+                        Image = image,
+                        Name = containerName,
+                        WorkingDir = "/src",
+                        Cmd = new[] { "sh", "-c", jobScriptCombined },
+                        Tty = true,
+                        HostConfig = new HostConfig
+                        {
+                            NetworkMode = "greentrack_greentrack-net",
+                            Binds = new[] { $"{projectDir}:/src" }
+                        }
+                    });
 
-            // 🧾 Lecture des logs
-            Console.WriteLine("📥 Lecture des logs du conteneur...");
-            var logs = await _docker.Containers.GetContainerLogsAsync(container.ID, new ContainerLogsParameters
-            {
-                ShowStdout = true,
-                ShowStderr = true,
-                Follow = false
-            });
+                    Console.WriteLine($"   🐳 Conteneur créé: {containerName}");
 
-            using (var reader = new StreamReader(logs))
-            {
-                string output = await reader.ReadToEndAsync();
-                Console.WriteLine($"📜 [Logs du conteneur] ↓↓↓\n{output}\n📜 [Fin Logs]");
+                    // Démarrer et mesurer
+                    var jobStopwatch = Stopwatch.StartNew();
+                    await _docker.Containers.StartContainerAsync(container.ID, null);
+
+                    // Collecter les métriques pendant l'exécution
+                    double jobCpu = 0;
+                    double jobRam = 0;
+
+                    var monitorTask = Task.Run(async () =>
+                    {
+                        await Task.Delay(1500);
+                        try
+                        {
+                            var inspect = await _docker.Containers.InspectContainerAsync(container.ID);
+                            if (inspect.State.Running)
+                            {
+                                var progress = new Progress<ContainerStatsResponse>(stats =>
+                                {
+                                    if (stats.CPUStats?.CPUUsage?.TotalUsage > 0)
+                                    {
+                                        var cpuDelta = stats.CPUStats.CPUUsage.TotalUsage - (stats.PreCPUStats?.CPUUsage?.TotalUsage ?? 0);
+                                        var systemDelta = stats.CPUStats.SystemUsage - (stats.PreCPUStats?.SystemUsage ?? 0);
+                                        jobCpu = systemDelta > 0 ? (cpuDelta / (double)systemDelta) * stats.CPUStats.OnlineCPUs : 0;
+                                        jobRam = stats.MemoryStats?.Usage ?? 0;
+                                    }
+                                });
+
+                                await _docker.Containers.GetContainerStatsAsync(
+                                    container.ID,
+                                    new ContainerStatsParameters { Stream = false },
+                                    progress,
+                                    CancellationToken.None
+                                );
+                            }
+                        }
+                        catch { }
+                    });
+
+                    // Attendre la fin du job
+                    var waitResponse = await _docker.Containers.WaitContainerAsync(container.ID);
+                    jobStopwatch.Stop();
+                    await Task.WhenAny(monitorTask, Task.Delay(500));
+
+                    double jobDuration = jobStopwatch.Elapsed.TotalMinutes;
+                    totalDurationMinutes += jobDuration;
+                    maxCpu = Math.Max(maxCpu, jobCpu);
+                    maxRam = Math.Max(maxRam, jobRam);
+
+                    // Afficher le résultat du job
+                    string status = waitResponse.StatusCode == 0 ? "✅ SUCCESS" : $"❌ FAILED (exit {waitResponse.StatusCode})";
+                    Console.WriteLine($"   {status} | Durée: {jobDuration:F2} min | CPU: {jobCpu:F2} cores | RAM: {jobRam / 1e6:F2} MB");
+
+                    // Lire les logs si échec
+                    if (waitResponse.StatusCode != 0)
+                    {
+                        try
+                        {
+                            var logs = await _docker.Containers.GetContainerLogsAsync(container.ID, new ContainerLogsParameters
+                            {
+                                ShowStdout = true,
+                                ShowStderr = true,
+                                Tail = "20"
+                            });
+                            using var logReader = new StreamReader(logs);
+                            string logOutput = await logReader.ReadToEndAsync();
+                            Console.WriteLine($"   📜 Dernières lignes:\n{logOutput}");
+                        }
+                        catch { }
+                    }
+
+                    // Nettoyer le conteneur
+                    await _docker.Containers.RemoveContainerAsync(container.ID, new ContainerRemoveParameters { Force = true });
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"   ❌ Erreur job {jobName}: {ex.Message}");
+                }
             }
 
-            // Calculate carbon footprint using improved model
+            pipelineStopwatch.Stop();
+            Console.WriteLine($"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+            Console.WriteLine($"📊 RÉSUMÉ PIPELINE");
+            Console.WriteLine($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+            Console.WriteLine($"   Jobs exécutés: {jobs.Count}");
+            Console.WriteLine($"   Durée totale: {totalDurationMinutes:F2} min");
+            Console.WriteLine($"   CPU max: {maxCpu:F2} cores");
+            Console.WriteLine($"   RAM max: {maxRam / 1e6:F2} MB");
+
+            // Calcul carbone
             var carbonBreakdown = _carbon.CalculateWithBreakdown(
-                cpuCores: cpu,
-                memoryBytes: ram,
-                durationMinutes: durationMinutes,
-                region: "cloud" // Assume cloud environment
+                cpuCores: maxCpu,
+                memoryBytes: maxRam,
+                durationMinutes: totalDurationMinutes,
+                region: "cloud"
             );
-            
-            Console.WriteLine($"🌍 Carbon Footprint:");
+
+            Console.WriteLine($"\n🌍 Carbon Footprint:");
             Console.WriteLine($"   Energy: {carbonBreakdown.EnergyKwh:F6} kWh");
             Console.WriteLine($"   Operational: {carbonBreakdown.OperationalCarbonKg:F6} kg CO2e");
             Console.WriteLine($"   Embodied: {carbonBreakdown.EmbodiedCarbonKg:F6} kg CO2e");
             Console.WriteLine($"   TOTAL: {carbonBreakdown.TotalCarbonKg:F6} kg CO2e");
-            Console.WriteLine($"🧱 Conteneur conservé pour inspection : {container.ID}");
 
-            return new List<double> { durationMinutes, cpu, ram };
+            return new List<double> { totalDurationMinutes, maxCpu, maxRam };
         }
     }
 }

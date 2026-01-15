@@ -1,0 +1,218 @@
+\chapter{Situation initiale}
+
+\section{Contexte de départ}
+
+\subsection{Besoin identifié}
+
+Le point de départ de ce projet est le constat suivant : les équipes de développement n'ont généralement aucune visibilité sur l'impact environnemental de leurs pipelines CI/CD. Chaque commit déclenche potentiellement des dizaines de jobs de build, de test et de déploiement, consommant des ressources serveur sans que cette consommation soit quantifiée.
+
+Les questions initiales étaient :
+\begin{itemize}
+    \item Combien de CO\textsubscript{2} émet un pipeline de build typique ?
+    \item Quels jobs sont les plus consommateurs ?
+    \item Comment comparer l'empreinte de différentes configurations ?
+    \item Comment suivre l'évolution de l'empreinte dans le temps ?
+\end{itemize}
+
+\subsection{Environnement technique initial}
+
+L'environnement de développement initial comprenait :
+
+\begin{itemize}
+    \item Un poste de développement sous Linux (Gitpod)
+    \item Docker Desktop pour la conteneurisation
+    \item Git pour le versionnement
+    \item Visual Studio Code comme IDE
+\end{itemize}
+
+Aucune infrastructure spécifique n'était en place pour la mesure d'empreinte carbone.
+
+\section{Contraintes identifiées}
+
+\subsection{Contraintes techniques}
+
+\begin{enumerate}
+    \item \textbf{Isolation} : Les pipelines doivent s'exécuter dans des environnements isolés pour garantir la reproductibilité et la sécurité
+    \item \textbf{Multi-langages} : Le système doit supporter différents langages de programmation (C\#, Python, JavaScript, Java, Go, etc.)
+    \item \textbf{Précision des mesures} : Les métriques CPU et mémoire doivent être collectées avec une granularité suffisante
+    \item \textbf{Performance} : L'overhead de mesure ne doit pas impacter significativement le temps d'exécution
+\end{enumerate}
+
+\subsection{Contraintes fonctionnelles}
+
+\begin{enumerate}
+    \item \textbf{Automatisation} : Le processus doit être entièrement automatisé, de l'URL Git au rapport final
+    \item \textbf{Compatibilité} : Support des formats de pipeline courants (GitLab CI, GitHub Actions)
+    \item \textbf{Historisation} : Conservation des résultats pour analyse temporelle
+    \item \textbf{Accessibilité} : Interface utilisateur intuitive pour les développeurs
+\end{enumerate}
+
+\subsection{Contraintes organisationnelles}
+
+\begin{enumerate}
+    \item \textbf{Travail individuel} : Projet réalisé par une seule personne
+    \item \textbf{Délais} : Contraintes temporelles du cadre académique
+    \item \textbf{Ressources} : Utilisation de technologies open source uniquement
+\end{enumerate}
+
+\section{Besoins fonctionnels détaillés}
+
+\subsection{Diagramme de cas d'utilisation}
+
+La figure \ref{fig:use_cases} présente les cas d'utilisation principaux de l'application.
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        actor/.style={circle, draw, minimum size=1cm},
+        usecase/.style={ellipse, draw, minimum width=3cm, minimum height=1cm, align=center},
+        system/.style={rectangle, draw, dashed, minimum width=10cm, minimum height=8cm}
+    ]
+        % Système
+        \node[system, label=above:{\textbf{GreenTrack}}] (system) at (5,0) {};
+        
+        % Acteur
+        \node[actor, label=below:{Développeur}] (dev) at (-1,0) {};
+        
+        % Cas d'utilisation
+        \node[usecase] (uc1) at (5,2.5) {Soumettre un\\dépôt Git};
+        \node[usecase] (uc2) at (5,1) {Consulter les\\projets};
+        \node[usecase] (uc3) at (5,-0.5) {Visualiser les\\métriques};
+        \node[usecase] (uc4) at (5,-2) {Comparer les\\exécutions};
+        \node[usecase] (uc5) at (5,-3.5) {Exporter les\\données};
+        
+        % Relations
+        \draw (dev) -- (uc1);
+        \draw (dev) -- (uc2);
+        \draw (dev) -- (uc3);
+        \draw (dev) -- (uc4);
+        \draw (dev) -- (uc5);
+    \end{tikzpicture}
+    \caption{Diagramme de cas d'utilisation de GreenTrack}
+    \label{fig:use_cases}
+\end{figure}
+
+\subsection{Spécifications fonctionnelles}
+
+\subsubsection{SF1 : Soumission d'un dépôt Git}
+
+\begin{table}[h]
+    \centering
+    \caption{Spécification fonctionnelle SF1}
+    \begin{tabularx}{\textwidth}{lX}
+        \toprule
+        \textbf{Identifiant} & SF1 \\
+        \textbf{Nom} & Soumission d'un dépôt Git \\
+        \textbf{Description} & L'utilisateur soumet l'URL d'un dépôt Git pour analyse \\
+        \textbf{Acteur} & Développeur \\
+        \textbf{Préconditions} & Le dépôt est accessible publiquement \\
+        \textbf{Postconditions} & Le projet est créé et les pipelines sont exécutées \\
+        \textbf{Scénario nominal} & 
+        1. L'utilisateur saisit l'URL du dépôt \\
+        & 2. Le système clone le dépôt \\
+        & 3. Le système détecte les fichiers de pipeline \\
+        & 4. Le système exécute chaque job \\
+        & 5. Le système calcule l'empreinte carbone \\
+        & 6. Le système enregistre les résultats \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsubsection{SF2 : Exécution isolée des jobs}
+
+\begin{table}[h]
+    \centering
+    \caption{Spécification fonctionnelle SF2}
+    \begin{tabularx}{\textwidth}{lX}
+        \toprule
+        \textbf{Identifiant} & SF2 \\
+        \textbf{Nom} & Exécution isolée des jobs \\
+        \textbf{Description} & Chaque job de pipeline est exécuté dans un conteneur dédié \\
+        \textbf{Préconditions} & Le fichier de pipeline a été parsé avec succès \\
+        \textbf{Postconditions} & Les métriques du job sont collectées \\
+        \textbf{Règles métier} & 
+        - Chaque job utilise l'image Docker spécifiée dans le YAML \\
+        & - Si aucune image n'est spécifiée, détection automatique du langage \\
+        & - Le conteneur est supprimé après exécution \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\section{Architecture cible}
+
+\subsection{Vue d'ensemble}
+
+L'architecture cible de \greentrack{} est une architecture en couches, séparant clairement les responsabilités :
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        layer/.style={rectangle, draw, minimum width=12cm, minimum height=1.5cm, align=center},
+        component/.style={rectangle, draw, fill=blue!20, minimum width=3cm, minimum height=1cm, align=center}
+    ]
+        % Couches
+        \node[layer, fill=green!20] (presentation) at (0,4.5) {\textbf{Couche Présentation}\\Next.js / React};
+        \node[layer, fill=yellow!20] (api) at (0,2.5) {\textbf{Couche API}\\ASP.NET Core Web API};
+        \node[layer, fill=orange!20] (services) at (0,0.5) {\textbf{Couche Services}\\PipelineService, DockerService, CarbonService};
+        \node[layer, fill=red!20] (data) at (0,-1.5) {\textbf{Couche Données}\\Entity Framework Core / PostgreSQL};
+        \node[layer, fill=purple!20] (infra) at (0,-3.5) {\textbf{Couche Infrastructure}\\Docker, Prometheus, Grafana};
+        
+        % Flèches
+        \draw[->, thick] (presentation) -- (api);
+        \draw[->, thick] (api) -- (services);
+        \draw[->, thick] (services) -- (data);
+        \draw[->, thick] (services) -- (infra);
+    \end{tikzpicture}
+    \caption{Architecture en couches de GreenTrack}
+    \label{fig:architecture_couches}
+\end{figure}
+
+\subsection{Composants principaux}
+
+\begin{description}
+    \item[Frontend (Next.js)] Interface utilisateur permettant la soumission de projets et la visualisation des résultats
+    \item[Backend API (ASP.NET Core)] API REST exposant les endpoints pour les opérations CRUD et le déclenchement des analyses
+    \item[PipelineService] Service orchestrant le clonage, la détection et l'exécution des pipelines
+    \item[DockerService] Service gérant l'interaction avec le daemon Docker pour l'exécution des conteneurs
+    \item[CarbonCalculationService] Service implémentant les modèles de calcul d'empreinte carbone
+    \item[Base de données (PostgreSQL)] Stockage persistant des projets, pipelines et métriques
+    \item[Monitoring (Prometheus/Grafana)] Collecte et visualisation des métriques système
+\end{description}
+
+\section{État initial des connaissances}
+
+Au démarrage du projet, les connaissances préalables comprenaient :
+
+\begin{itemize}
+    \item Développement .NET et C\#
+    \item Bases de Docker et conteneurisation
+    \item Développement web avec React
+    \item Concepts de CI/CD
+\end{itemize}
+
+Les domaines nécessitant un apprentissage étaient :
+
+\begin{itemize}
+    \item Modèles de calcul d'empreinte carbone
+    \item API Docker pour la gestion programmatique des conteneurs
+    \item Parsing de fichiers YAML (GitLab CI)
+    \item Intégration OpenTelemetry et AWS X-Ray
+\end{itemize}
+
+\section{Risques identifiés}
+
+\begin{table}[h]
+    \centering
+    \caption{Analyse des risques initiaux}
+    \label{tab:risques}
+    \begin{tabularx}{\textwidth}{Xlcc}
+        \toprule
+        \textbf{Risque} & \textbf{Impact} & \textbf{Probabilité} & \textbf{Mitigation} \\
+        \midrule
+        Complexité du parsing YAML & Moyen & Haute & Utiliser une bibliothèque éprouvée \\
+        Précision des mesures Docker & Haut & Moyenne & Valider avec des benchmarks \\
+        Performance de l'exécution & Moyen & Moyenne & Optimiser l'architecture \\
+        Compatibilité multi-langages & Haut & Haute & Détection automatique d'images \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
