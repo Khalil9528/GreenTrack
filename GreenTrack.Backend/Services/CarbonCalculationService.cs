@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using GreenTrack.Telemetry;
+using Amazon.XRay.Recorder.Core;
 
 namespace GreenTrack.Backend.Services
 {
@@ -54,59 +55,74 @@ namespace GreenTrack.Backend.Services
             string region = "global",
             bool includeEmbodied = true)
         {
-
-            using var activity = Tracing.ActivitySource.StartActivity("carbon.calculate");  //the name of the span is carbon.calculate
-
-            double durationHours = durationMinutes / 60.0;
-            
-            // 1. CPU Power Consumption
-            // Uses linear interpolation between min and max power based on utilization
-            double cpuUtilization = Math.Min(cpuCores, 1.0); // Normalize to 0-1 per core
-            double cpuPowerPerCore = CPU_MIN_WATTS + (cpuUtilization * (CPU_TDP_WATTS - CPU_MIN_WATTS));
-            double totalCpuWatts = cpuPowerPerCore * Math.Max(cpuCores, 1.0);
-            
-            // 2. Memory Power Consumption
-            double memoryGB = memoryBytes / (1024.0 * 1024.0 * 1024.0);
-            double memoryWatts = memoryGB * MEMORY_POWER_PER_GB;
-            
-            // 3. Storage Power (estimated based on typical I/O patterns)
-            // Assume 20% active time for CI/CD workloads
-            double storageWatts = (DISK_ACTIVE_WATTS * 0.2) + (DISK_IDLE_WATTS * 0.8);
-            
-            // 4. Network Power (minimal for most CI/CD)
-            double networkWatts = NETWORK_WATTS_PER_GBPS * 0.1; // Assume 100 Mbps average
-            
-            // 5. Total Power Consumption
-            double totalWatts = totalCpuWatts + memoryWatts + storageWatts + networkWatts;
-            
-            // 6. Apply PUE (datacenter efficiency)
-            double pue = region.ToLower() == "cloud" ? PUE_CLOUD : PUE;
-            double totalWattsWithPUE = totalWatts * pue;
-            
-            // 7. Energy Consumption
-            double energyKwh = (totalWattsWithPUE * durationHours) / 1000.0;
-            
-            // 8. Carbon Intensity (location-based)
-            double carbonIntensity = GetCarbonIntensity(region);
-            
-            // 9. Operational Carbon
-            double operationalCarbon = energyKwh * carbonIntensity;
-            
-            // 10. Embodied Carbon (amortized over server lifespan)
-            double embodiedCarbon = 0;
-            if (includeEmbodied)
+            AWSXRayRecorder.Instance.BeginSubsegment("carbone.calculate.subsegment");
+            try
             {
-                double embodiedCarbonPerHour = EMBODIED_CARBON_SERVER_KG / SERVER_LIFESPAN_HOURS;
-                embodiedCarbon = embodiedCarbonPerHour * durationHours;
+    
+                using var activity = Tracing.ActivitySource.StartActivity("carbon.calculate");  //the name of the span is carbon.calculate
+
+                double durationHours = durationMinutes / 60.0;
+                
+                // 1. CPU Power Consumption
+                // Uses linear interpolation between min and max power based on utilization
+                double cpuUtilization = Math.Min(cpuCores, 1.0); // Normalize to 0-1 per core
+                double cpuPowerPerCore = CPU_MIN_WATTS + (cpuUtilization * (CPU_TDP_WATTS - CPU_MIN_WATTS));
+                double totalCpuWatts = cpuPowerPerCore * Math.Max(cpuCores, 1.0);
+                
+                // 2. Memory Power Consumption
+                double memoryGB = memoryBytes / (1024.0 * 1024.0 * 1024.0);
+                double memoryWatts = memoryGB * MEMORY_POWER_PER_GB;
+                
+                // 3. Storage Power (estimated based on typical I/O patterns)
+                // Assume 20% active time for CI/CD workloads
+                double storageWatts = (DISK_ACTIVE_WATTS * 0.2) + (DISK_IDLE_WATTS * 0.8);
+                
+                // 4. Network Power (minimal for most CI/CD)
+                double networkWatts = NETWORK_WATTS_PER_GBPS * 0.1; // Assume 100 Mbps average
+                
+                // 5. Total Power Consumption
+                double totalWatts = totalCpuWatts + memoryWatts + storageWatts + networkWatts;
+                
+                // 6. Apply PUE (datacenter efficiency)
+                double pue = region.ToLower() == "cloud" ? PUE_CLOUD : PUE;
+                double totalWattsWithPUE = totalWatts * pue;
+                
+                // 7. Energy Consumption
+                double energyKwh = (totalWattsWithPUE * durationHours) / 1000.0;
+                
+                // 8. Carbon Intensity (location-based)
+                double carbonIntensity = GetCarbonIntensity(region);
+                
+                // 9. Operational Carbon
+                double operationalCarbon = energyKwh * carbonIntensity;
+                
+                // 10. Embodied Carbon (amortized over server lifespan)
+                double embodiedCarbon = 0;
+                if (includeEmbodied)
+                {
+                    double embodiedCarbonPerHour = EMBODIED_CARBON_SERVER_KG / SERVER_LIFESPAN_HOURS;
+                    embodiedCarbon = embodiedCarbonPerHour * durationHours;
+                }
+                
+                // 11. Total Carbon Footprint
+                double totalCarbon = operationalCarbon + embodiedCarbon;
+                
+                activity?.SetTag("carbon.kg", totalCarbon);
+
+                AWSXRayRecorder.Instance.AddAnnotation("totalCarbon", totalCarbon);
+                return totalCarbon;
+
             }
-            
-            // 11. Total Carbon Footprint
-            double totalCarbon = operationalCarbon + embodiedCarbon;
-            
-            activity?.SetTag("carbon.kg", totalCarbon);
+            catch(Exception ex)
+            {
+                AWSXRayRecorder.Instance.AddException(ex);
+                throw;
+            }
 
-
-            return totalCarbon;
+            finally
+            {
+                AWSXRayRecorder.Instance.EndSubsegment();
+            }
         
         }
         
