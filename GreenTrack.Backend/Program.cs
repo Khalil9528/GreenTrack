@@ -7,8 +7,9 @@ using OpenTelemetry.Trace;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
-using Amazon.XRay.Recorder.Core;
-using Amazon.XRay.Recorder.Handlers.AspNetCore;
+// X-Ray disabled to avoid AWS charges
+// using Amazon.XRay.Recorder.Core;
+// using Amazon.XRay.Recorder.Handlers.AspNetCore;
 
 
 //"GreenTrackDb": " Host=localhost;Port=5432;Database=greentrack;Username=postgres;Password=kha9lil.BKBG@"
@@ -61,17 +62,19 @@ builder.Services.AddOpenTelemetry().WithTracing(builder => builder
     .AddSource("GreenTrack")
     .AddOtlpExporter());
 
-// Configure X-Ray (only if AWS credentials are available)
-bool xrayEnabled = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AWS_ACCESS_KEY_ID"));
-if (xrayEnabled)
-{
-    Console.WriteLine("✅ AWS credentials found - X-Ray tracing enabled");
-    AWSXRayRecorder.InitializeInstance();
-}
-else
-{
-    Console.WriteLine("⚠️ AWS credentials not found - X-Ray tracing disabled");
-}
+// X-Ray disabled to avoid AWS charges
+// bool xrayEnabled = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AWS_ACCESS_KEY_ID"));
+// if (xrayEnabled)
+// {
+//     Console.WriteLine("✅ AWS credentials found - X-Ray tracing enabled");
+//     AWSXRayRecorder.InitializeInstance();
+// }
+// else
+// {
+//     Console.WriteLine("⚠️ AWS credentials not found - X-Ray tracing disabled");
+// }
+bool xrayEnabled = false;
+Console.WriteLine("ℹ️ X-Ray tracing disabled to avoid AWS charges");
 
 
 

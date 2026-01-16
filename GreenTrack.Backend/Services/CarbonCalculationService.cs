@@ -1,7 +1,8 @@
 using System;
 using System.Diagnostics;
 using GreenTrack.Telemetry;
-using Amazon.XRay.Recorder.Core;
+// X-Ray disabled to avoid AWS charges
+// using Amazon.XRay.Recorder.Core;
 
 namespace GreenTrack.Backend.Services
 {
@@ -55,7 +56,8 @@ namespace GreenTrack.Backend.Services
             string region = "global",
             bool includeEmbodied = true)
         {
-            AWSXRayRecorder.Instance.BeginSubsegment("carbone.calculate.subsegment");
+            // X-Ray disabled to avoid AWS charges
+            // AWSXRayRecorder.Instance.BeginSubsegment("carbone.calculate.subsegment");
             try
             {
     
@@ -109,19 +111,20 @@ namespace GreenTrack.Backend.Services
                 
                 activity?.SetTag("carbon.kg", totalCarbon);
 
-                AWSXRayRecorder.Instance.AddAnnotation("totalCarbon", totalCarbon);
+                // X-Ray disabled to avoid AWS charges
+                // AWSXRayRecorder.Instance.AddAnnotation("totalCarbon", totalCarbon);
                 return totalCarbon;
 
             }
             catch(Exception ex)
             {
-                AWSXRayRecorder.Instance.AddException(ex);
+                // AWSXRayRecorder.Instance.AddException(ex);
                 throw;
             }
 
             finally
             {
-                AWSXRayRecorder.Instance.EndSubsegment();
+                // AWSXRayRecorder.Instance.EndSubsegment();
             }
         
         }
