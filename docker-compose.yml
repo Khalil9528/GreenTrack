@@ -18,6 +18,7 @@
       - AWS_REGION=eu-west-3
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - greentrack-projects:/app/ClonedProjects
     networks:
       - greentrack-net
 
@@ -118,3 +119,7 @@
 networks:
   greentrack-net:
     driver: bridge
+
+volumes:
+  greentrack-projects:
+    driver: local

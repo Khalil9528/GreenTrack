@@ -1,0 +1,439 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\geometry{margin=2cm}
+
+\definecolor{greentrack}{RGB}{45, 90, 39}
+\definecolor{darkblue}{RGB}{26, 26, 46}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=greentrack,
+    urlcolor=darkblue
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textcolor{greentrack}{GreenTrack}}
+\fancyhead[R]{\textcolor{gray}{Justification du Projet}}
+\fancyfoot[C]{\thepage}
+
+\title{
+    \vspace{-1cm}
+    {\Huge\textcolor{greentrack}{\textbf{GreenTrack}}}\\[0.5cm]
+    {\Large Analyse de l'Empreinte Carbone des Pipelines CI/CD}\\[0.3cm]
+    {\large\textcolor{gray}{Inventaire des Outils Existants et Justification du Projet}}
+}
+\author{Khalil Benkhali}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+%==============================================================================
+\section{Contexte et Enjeux}
+%==============================================================================
+
+\subsection{L'Impact Environnemental du Numérique}
+
+Le secteur numérique représente aujourd'hui :
+\begin{itemize}
+    \item \textbf{4\%} des émissions mondiales de gaz à effet de serre
+    \item \textbf{1\%} de la consommation électrique mondiale (datacenters seuls)
+    \item Une croissance de \textbf{9\% par an} de la consommation énergétique
+\end{itemize}
+
+\subsection{Le Cas Spécifique des Pipelines CI/CD}
+
+Les pipelines d'intégration continue (CI/CD) sont omniprésents dans le développement logiciel moderne :
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Métrique} & \textbf{Estimation} \\
+\midrule
+Commits quotidiens (GitHub) & 100+ millions \\
+Jobs CI/CD par commit & 3-10 en moyenne \\
+Durée moyenne par job & 2-5 minutes \\
+Ressources consommées & CPU, RAM, stockage, réseau \\
+\bottomrule
+\end{tabular}
+\caption{Volume des pipelines CI/CD dans l'industrie}
+\end{table}
+
+\textbf{Problème :} L'empreinte carbone de ces millions d'exécutions quotidiennes est totalement invisible pour les développeurs et les entreprises.
+
+%==============================================================================
+\section{Inventaire des Outils Existants}
+%==============================================================================
+
+\subsection{Cloud Carbon Footprint (Thoughtworks)}
+
+\begin{tabular}{p{3cm}p{10cm}}
+\textbf{Site} & \url{https://www.cloudcarbonfootprint.org/} \\
+\textbf{Type} & Open source, gratuit \\
+\textbf{Cible} & Consommation cloud (AWS, Azure, GCP) \\
+\textbf{Fonctionnement} & Analyse les factures cloud et données de billing \\
+\textbf{Forces} & Multi-cloud, recommandations, dashboard \\
+\end{tabular}
+
+\vspace{0.3cm}
+\textbf{Limites :}
+\begin{itemize}[noitemsep]
+    \item[\textcolor{red}{$\times$}] Ne mesure PAS les pipelines CI/CD individuellement
+    \item[\textcolor{red}{$\times$}] Basé sur les factures, pas sur l'exécution réelle
+    \item[\textcolor{red}{$\times$}] Pas d'isolation par job/pipeline
+\end{itemize}
+
+\subsection{CodeCarbon}
+
+\begin{tabular}{p{3cm}p{10cm}}
+\textbf{Site} & \url{https://codecarbon.io/} \\
+\textbf{Type} & Librairie Python open source \\
+\textbf{Cible} & Code Python, Machine Learning \\
+\textbf{Fonctionnement} & Wrapper autour du code Python à mesurer \\
+\textbf{Forces} & Facile à intégrer, dashboard, communauté active \\
+\end{tabular}
+
+\vspace{0.3cm}
+\textbf{Limites :}
+\begin{itemize}[noitemsep]
+    \item[\textcolor{red}{$\times$}] Python uniquement
+    \item[\textcolor{red}{$\times$}] Nécessite de modifier le code source
+    \item[\textcolor{red}{$\times$}] Ne supporte pas les pipelines CI/CD
+    \item[\textcolor{red}{$\times$}] Pas d'exécution isolée
+\end{itemize}
+
+\subsection{Green Algorithms}
+
+\begin{tabular}{p{3cm}p{10cm}}
+\textbf{Site} & \url{https://www.green-algorithms.org/} \\
+\textbf{Type} & Calculateur en ligne \\
+\textbf{Cible} & Calcul scientifique, HPC \\
+\textbf{Fonctionnement} & Formulaire manuel (CPU, RAM, durée, région) \\
+\textbf{Forces} & Simple, éducatif, méthodologie publiée \\
+\end{tabular}
+
+\vspace{0.3cm}
+\textbf{Limites :}
+\begin{itemize}[noitemsep]
+    \item[\textcolor{red}{$\times$}] Saisie manuelle des données
+    \item[\textcolor{red}{$\times$}] Pas d'automatisation
+    \item[\textcolor{red}{$\times$}] Pas de suivi historique
+    \item[\textcolor{red}{$\times$}] Pas d'intégration CI/CD
+\end{itemize}
+
+\subsection{Electricity Maps}
+
+\begin{tabular}{p{3cm}p{10cm}}
+\textbf{Site} & \url{https://www.electricitymaps.com/} \\
+\textbf{Type} & API et visualisation \\
+\textbf{Cible} & Intensité carbone du réseau électrique \\
+\textbf{Fonctionnement} & Données temps réel par région géographique \\
+\textbf{Forces} & Données temps réel, couverture mondiale \\
+\end{tabular}
+
+\vspace{0.3cm}
+\textbf{Limites :}
+\begin{itemize}[noitemsep]
+    \item[\textcolor{red}{$\times$}] Fournit uniquement l'intensité carbone
+    \item[\textcolor{red}{$\times$}] Pas de mesure de consommation
+    \item[\textcolor{red}{$\times$}] Doit être combiné avec un autre outil
+\end{itemize}
+
+\subsection{AWS Carbon Footprint Tool}
+
+\begin{tabular}{p{3cm}p{10cm}}
+\textbf{Type} & Outil intégré à la console AWS \\
+\textbf{Cible} & Services AWS uniquement \\
+\textbf{Fonctionnement} & Analyse automatique des ressources AWS \\
+\textbf{Forces} & Intégré, automatique pour les clients AWS \\
+\end{tabular}
+
+\vspace{0.3cm}
+\textbf{Limites :}
+\begin{itemize}[noitemsep]
+    \item[\textcolor{red}{$\times$}] AWS uniquement (vendor lock-in)
+    \item[\textcolor{red}{$\times$}] Pas de granularité par pipeline
+    \item[\textcolor{red}{$\times$}] Données agrégées mensuellement
+\end{itemize}
+
+\subsection{Scaphandre}
+
+\begin{tabular}{p{3cm}p{10cm}}
+\textbf{Site} & \url{https://github.com/hubblo-org/scaphandre} \\
+\textbf{Type} & Agent de monitoring open source \\
+\textbf{Cible} & Serveurs Linux (bare metal, VM) \\
+\textbf{Fonctionnement} & Utilise RAPL (Intel) pour mesurer la consommation \\
+\textbf{Forces} & Mesure réelle via hardware, très précis \\
+\end{tabular}
+
+\vspace{0.3cm}
+\textbf{Limites :}
+\begin{itemize}[noitemsep]
+    \item[\textcolor{red}{$\times$}] Nécessite accès RAPL (pas disponible dans Docker/Cloud)
+    \item[\textcolor{red}{$\times$}] Processeurs Intel uniquement
+    \item[\textcolor{red}{$\times$}] Pas d'intégration CI/CD native
+\end{itemize}
+
+\subsection{Kepler (Kubernetes)}
+
+\begin{tabular}{p{3cm}p{10cm}}
+\textbf{Site} & \url{https://github.com/sustainable-computing-io/kepler} \\
+\textbf{Type} & Exporteur Prometheus pour Kubernetes \\
+\textbf{Cible} & Clusters Kubernetes \\
+\textbf{Fonctionnement} & eBPF + modèles ML pour estimer la consommation \\
+\textbf{Forces} & Intégration Kubernetes native, Prometheus \\
+\end{tabular}
+
+\vspace{0.3cm}
+\textbf{Limites :}
+\begin{itemize}[noitemsep]
+    \item[\textcolor{red}{$\times$}] Kubernetes uniquement
+    \item[\textcolor{red}{$\times$}] Pas de focus sur les pipelines CI/CD
+    \item[\textcolor{red}{$\times$}] Configuration complexe
+\end{itemize}
+
+%==============================================================================
+\section{Tableau Comparatif}
+%==============================================================================
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Outil} & \textbf{CI/CD} & \textbf{Isolation} & \textbf{Multi-lang} & \textbf{Auto} & \textbf{Historique} & \textbf{Open Source} \\
+\midrule
+Cloud Carbon Footprint & \textcolor{red}{$\times$} & \textcolor{red}{$\times$} & N/A & \textcolor{red}{$\times$} & \textcolor{green}{\checkmark} & \textcolor{green}{\checkmark} \\
+CodeCarbon & \textcolor{red}{$\times$} & \textcolor{red}{$\times$} & \textcolor{red}{$\times$} & \textcolor{red}{$\times$} & \textcolor{green}{\checkmark} & \textcolor{green}{\checkmark} \\
+Green Algorithms & \textcolor{red}{$\times$} & \textcolor{red}{$\times$} & \textcolor{green}{\checkmark} & \textcolor{red}{$\times$} & \textcolor{red}{$\times$} & \textcolor{green}{\checkmark} \\
+Electricity Maps & \textcolor{red}{$\times$} & \textcolor{red}{$\times$} & N/A & N/A & \textcolor{green}{\checkmark} & Partiel \\
+AWS Carbon Footprint & \textcolor{red}{$\times$} & \textcolor{red}{$\times$} & N/A & \textcolor{green}{\checkmark} & \textcolor{green}{\checkmark} & \textcolor{red}{$\times$} \\
+Scaphandre & \textcolor{red}{$\times$} & \textcolor{red}{$\times$} & \textcolor{green}{\checkmark} & \textcolor{red}{$\times$} & \textcolor{green}{\checkmark} & \textcolor{green}{\checkmark} \\
+Kepler & \textcolor{red}{$\times$} & Partiel & \textcolor{green}{\checkmark} & \textcolor{red}{$\times$} & \textcolor{green}{\checkmark} & \textcolor{green}{\checkmark} \\
+\midrule
+\textbf{GreenTrack} & \textcolor{green}{\checkmark} & \textcolor{green}{\checkmark} & \textcolor{green}{\checkmark} & \textcolor{green}{\checkmark} & \textcolor{green}{\checkmark} & \textcolor{green}{\checkmark} \\
+\bottomrule
+\end{tabular}
+\caption{Comparaison des fonctionnalités}
+\end{table}
+
+\textbf{Légende :}
+\begin{itemize}[noitemsep]
+    \item \textbf{CI/CD} : Supporte l'analyse des pipelines CI/CD
+    \item \textbf{Isolation} : Exécution isolée par job
+    \item \textbf{Multi-lang} : Supporte plusieurs langages de programmation
+    \item \textbf{Auto} : Détection automatique (pas de configuration manuelle)
+    \item \textbf{Historique} : Suivi dans le temps
+\end{itemize}
+
+%==============================================================================
+\section{Le Problème Non Résolu}
+%==============================================================================
+
+\subsection{Constat}
+
+\begin{center}
+\fbox{\parbox{0.9\textwidth}{
+\centering
+\textbf{\large Aucun outil existant ne mesure l'empreinte carbone des pipelines CI/CD de manière automatique, isolée et multi-langage.}
+}}
+\end{center}
+
+\subsection{Exemple Concret}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Paramètre} & \textbf{Valeur} \\
+\midrule
+Développeurs & 50 \\
+Commits par jour par développeur & 20 \\
+Total commits par jour & 1 000 \\
+Jobs CI par commit & 3 \\
+Total jobs par jour & 3 000 \\
+Durée moyenne par job & 2 minutes \\
+\midrule
+\textbf{Temps de calcul quotidien} & \textbf{6 000 minutes = 100 heures} \\
+\bottomrule
+\end{tabular}
+\caption{Impact invisible d'une entreprise moyenne}
+\end{table}
+
+\textbf{Résultat :} 100 heures de calcul par jour dont l'empreinte carbone est totalement invisible et non mesurée.
+
+%==============================================================================
+\section{La Solution : GreenTrack}
+%==============================================================================
+
+\subsection{Positionnement Unique}
+
+GreenTrack est le \textbf{premier et seul outil} qui :
+
+\begin{enumerate}
+    \item \textbf{Cible spécifiquement les pipelines CI/CD} (GitLab CI, GitHub Actions à venir)
+    \item \textbf{Exécute chaque job de manière isolée} dans un conteneur Docker dédié
+    \item \textbf{Mesure en temps réel} la consommation CPU et RAM via Docker Stats
+    \item \textbf{Détecte automatiquement le langage} (C++, Python, Node.js, Java, Go, Rust, .NET, Ruby, PHP)
+    \item \textbf{Ne nécessite aucune modification} du code source des projets analysés
+    \item \textbf{Suit l'historique} et permet la comparaison entre exécutions
+    \item \textbf{Détecte les changements} et n'exécute que si le code a été modifié
+\end{enumerate}
+
+\subsection{Architecture Technique}
+
+\begin{verbatim}
+┌─────────────────────────────────────────────────────────┐
+│                    Frontend (Next.js)                    │
+└───────────────────────────┬─────────────────────────────┘
+                            │ HTTP/REST
+┌───────────────────────────▼─────────────────────────────┐
+│                  Backend API (ASP.NET Core)              │
+│  ┌──────────────┐ ┌──────────────┐ ┌──────────────────┐ │
+│  │PipelineService│ │DockerService │ │CarbonCalculation │ │
+│  └──────────────┘ └──────────────┘ └──────────────────┘ │
+└────────┬──────────────────┬─────────────────┬───────────┘
+         │                  │                 │
+    ┌────▼────┐      ┌──────▼──────┐   ┌──────▼──────┐
+    │PostgreSQL│      │   Docker    │   │ Prometheus  │
+    └──────────┘      │  Containers │   │  + Grafana  │
+                      └─────────────┘   └─────────────┘
+\end{verbatim}
+
+\subsection{Workflow d'Analyse}
+
+\begin{enumerate}
+    \item \textbf{Clonage} : Récupération du dépôt Git
+    \item \textbf{Détection} : Comparaison avec la version précédente
+    \item \textbf{Parsing} : Lecture du fichier \texttt{.gitlab-ci.yml}
+    \item \textbf{Exécution} : Chaque job dans un conteneur Docker isolé
+    \item \textbf{Mesure} : Collecte CPU/RAM en temps réel
+    \item \textbf{Calcul} : Application du modèle carbone (Green Software Foundation)
+    \item \textbf{Stockage} : Enregistrement en base de données
+\end{enumerate}
+
+%==============================================================================
+\section{Compétences Techniques Démontrées}
+%==============================================================================
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Domaine} & \textbf{Technologies} \\
+\midrule
+Backend & ASP.NET Core 8, C\#, Entity Framework Core \\
+Frontend & Next.js, React, TypeScript, Tailwind CSS \\
+Base de données & PostgreSQL, migrations EF Core \\
+Conteneurisation & Docker, Docker Compose, Docker.DotNet \\
+CI/CD & GitLab CI/CD, pipelines multi-stages \\
+Monitoring & Prometheus, Grafana, cAdvisor \\
+Cloud & AWS X-Ray, DynamoDB \\
+Tests & xUnit, tests unitaires et d'intégration \\
+Documentation & LaTeX, Swagger/OpenAPI \\
+\bottomrule
+\end{tabular}
+\caption{Stack technique du projet}
+\end{table}
+
+%==============================================================================
+\section{Pourquoi Accepter ce Projet ?}
+%==============================================================================
+
+\subsection{Problème Réel et Non Résolu}
+
+\begin{itemize}
+    \item Aucun outil existant ne répond à ce besoin spécifique
+    \item Les développeurs n'ont aucune visibilité sur l'impact de leurs builds
+    \item Enjeu environnemental majeur et croissant
+\end{itemize}
+
+\subsection{Innovation Technique}
+
+\begin{itemize}
+    \item Exécution isolée dans Docker avec mesure temps réel
+    \item Auto-détection des langages de programmation
+    \item Modèle de calcul basé sur les standards industriels (Green Software Foundation)
+    \item Architecture microservices complète
+\end{itemize}
+
+\subsection{Projet Complet et Professionnel}
+
+\begin{itemize}
+    \item Backend API REST documenté (Swagger)
+    \item Frontend moderne et responsive
+    \item Base de données relationnelle avec migrations
+    \item Pipeline CI/CD pour le projet lui-même
+    \item Tests unitaires et d'intégration
+    \item Monitoring et observabilité
+    \item Documentation technique complète
+\end{itemize}
+
+\subsection{Alignement avec le Thème}
+
+Ce projet démontre parfaitement le métier de développeur/ingénieur logiciel :
+\begin{itemize}
+    \item Conception d'architecture
+    \item Développement backend et frontend
+    \item DevOps et CI/CD
+    \item Tests et qualité
+    \item Documentation
+    \item Résolution d'un problème réel
+\end{itemize}
+
+%==============================================================================
+\section{Conclusion}
+%==============================================================================
+
+\begin{center}
+\fbox{\parbox{0.9\textwidth}{
+\centering
+\vspace{0.3cm}
+\textbf{\large GreenTrack comble un vide dans l'écosystème des outils de mesure carbone :}\\[0.3cm]
+C'est le \textbf{premier outil open source} qui mesure automatiquement l'empreinte carbone des pipelines CI/CD, \textbf{job par job}, sans modifier le code source des projets analysés.
+\vspace{0.3cm}
+}}
+\end{center}
+
+%==============================================================================
+\section{Références}
+%==============================================================================
+
+\begin{enumerate}
+    \item Green Software Foundation — Software Carbon Intensity (SCI) Specification\\
+    \url{https://sci.greensoftware.foundation/}
+    
+    \item Cloud Carbon Footprint — Methodology\\
+    \url{https://www.cloudcarbonfootprint.org/docs/methodology/}
+    
+    \item Electricity Maps — Real-time Carbon Intensity Data\\
+    \url{https://www.electricitymaps.com/}
+    
+    \item Lottick, K. et al. (2019) — "Energy Usage Reports: Environmental awareness as part of algorithmic accountability"\\
+    NeurIPS Workshop on Tackling Climate Change with Machine Learning
+    
+    \item Patterson, D. et al. (2021) — "Carbon Emissions and Large Neural Network Training"\\
+    Google Research
+    
+    \item International Energy Agency (IEA) — Data Centres and Data Transmission Networks\\
+    \url{https://www.iea.org/energy-system/buildings/data-centres-and-data-transmission-networks}
+\end{enumerate}
+
+\end{document}

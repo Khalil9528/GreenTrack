@@ -132,9 +132,19 @@ namespace GreenTrack.Backend.Services
             Console.WriteLine($"🧩 Lecture du fichier YAML : {path}");
             var jobs = new Dictionary<string, (string, List<string>)>();
 
+            // Clés réservées GitLab CI qui ne sont pas des jobs
+            var reservedKeys = new HashSet<string> 
+            { 
+                "stages", "image", "variables", "default", "include", 
+                "before_script", "after_script", "cache", "services",
+                "workflow", "pages"
+            };
+
             try
             {
-                using var reader = new StreamReader(path, Encoding.UTF8);
+                // Lire le fichier et normaliser les fins de ligne (Windows -> Unix)
+                var content = File.ReadAllText(path).Replace("\r\n", "\n").Replace("\r", "\n");
+                using var reader = new StringReader(content);
                 var yaml = new YamlStream();
                 yaml.Load(reader);
 
@@ -150,20 +160,66 @@ namespace GreenTrack.Backend.Services
                 foreach (var entry in root.Children)
                 {
                     string key = entry.Key.ToString();
-                    if (key is "stages" or "image" or "variables") continue;
+                    
+                    // Ignorer les clés réservées et les clés commençant par un point (templates)
+                    if (reservedKeys.Contains(key) || key.StartsWith(".")) 
+                    {
+                        Console.WriteLine($"   ⏭️ Ignoré (réservé/template) : {key}");
+                        continue;
+                    }
 
                     if (entry.Value is YamlMappingNode map && map.Children.ContainsKey("script"))
                     {
+                        // Vérifier si le job est manuel (when: manual)
+                        if (map.Children.ContainsKey("when"))
+                        {
+                            var whenValue = map.Children["when"].ToString();
+                            if (whenValue == "manual")
+                            {
+                                Console.WriteLine($"   ⏭️ Job ignoré (manuel) : {key}");
+                                continue;
+                            }
+                        }
+
+                        // Vérifier si le job nécessite des services (non supporté)
+                        if (map.Children.ContainsKey("services"))
+                        {
+                            Console.WriteLine($"   ⚠️ Job '{key}' nécessite des services Docker - exécution simplifiée");
+                            // On continue quand même mais on avertit
+                        }
+
+                        // Vérifier les dépendances (artifacts d'autres jobs)
+                        if (map.Children.ContainsKey("dependencies"))
+                        {
+                            var deps = map.Children["dependencies"];
+                            Console.WriteLine($"   ⚠️ Job '{key}' a des dépendances : {deps} - peuvent manquer");
+                        }
+
+                        // Récupérer l'image
                         var image = map.Children.ContainsKey("image")
                             ? map.Children["image"].ToString()
                             : "alpine";
 
+                        // Récupérer le script
                         var scriptNode = map.Children["script"];
                         var script = scriptNode is YamlSequenceNode seq
                             ? seq.Children.Select(c => c.ToString()).ToList()
                             : new List<string> { scriptNode.ToString() };
 
-                        Console.WriteLine($"✅ Job détecté : {key} → Image={image}, Script=[{string.Join(" && ", script)}]");
+                        // Ajouter before_script si présent dans le job
+                        if (map.Children.ContainsKey("before_script"))
+                        {
+                            var beforeNode = map.Children["before_script"];
+                            var beforeScript = beforeNode is YamlSequenceNode beforeSeq
+                                ? beforeSeq.Children.Select(c => c.ToString()).ToList()
+                                : new List<string> { beforeNode.ToString() };
+                            script.InsertRange(0, beforeScript);
+                        }
+
+                        Console.WriteLine($"✅ Job détecté : {key}");
+                        Console.WriteLine($"   Image: {image}");
+                        Console.WriteLine($"   Script: {script.Count} commandes");
+                        
                         jobs[key] = (image, script);
                     }
                 }
@@ -171,16 +227,33 @@ namespace GreenTrack.Backend.Services
             catch (Exception ex)
             {
                 Console.WriteLine($"❌ Erreur parsing YAML : {ex.Message}");
+                Console.WriteLine($"   Stack: {ex.StackTrace}");
             }
 
             Console.WriteLine($"📊 Total jobs détectés : {jobs.Count}");
             return jobs;
         }
 
-        // 🚀 Exécution réelle du pipeline - chaque job est exécuté séparément
+        // 🚀 Exécution réelle du pipeline - utilise le nouveau GitLabCIRunner
         public async Task<List<double>> RunRealPipelineAsync(string pipelinePath)
         {
             Console.WriteLine($"\n🚀 DÉBUT EXÉCUTION PIPELINE → {pipelinePath}");
+
+            if (!File.Exists(pipelinePath))
+            {
+                Console.WriteLine($"❌ Fichier introuvable : {pipelinePath}");
+                return new List<double> { 0, 0, 0 };
+            }
+
+            // Utiliser le nouveau GitLabCIRunner qui supporte services, artifacts, stages
+            var runner = new GitLabCIRunner();
+            return await runner.RunPipelineAsync(pipelinePath);
+        }
+
+        // 🚀 Ancienne méthode d'exécution (conservée pour compatibilité)
+        public async Task<List<double>> RunRealPipelineAsyncLegacy(string pipelinePath)
+        {
+            Console.WriteLine($"\n🚀 DÉBUT EXÉCUTION PIPELINE (LEGACY) → {pipelinePath}");
 
             if (!File.Exists(pipelinePath))
             {
@@ -247,18 +320,60 @@ namespace GreenTrack.Backend.Services
 
                 try
                 {
+                    // Déterminer le chemin de montage correct pour Docker-in-Docker
+                    var projectName = Path.GetFileName(projectDir);
+                    string bindMount;
+                    string workDir = "/src";
+                    string networkMode = "bridge"; // Default network
+                    
+                    // Vérifier si on tourne dans Docker (présence de /.dockerenv)
+                    if (File.Exists("/.dockerenv"))
+                    {
+                        // On est dans Docker (greentrack-api container)
+                        // Le volume est nommé avec le préfixe du projet Docker Compose
+                        // Le préfixe est le nom du dossier en minuscules
+                        string volumeName = "greentrack_greentrack-projects";
+                        bindMount = $"{volumeName}:/projects";
+                        workDir = $"/projects/{projectName}";
+                        networkMode = "greentrack_greentrack-net";
+                        
+                        Console.WriteLine($"   📁 Mode Docker-in-Docker:");
+                        Console.WriteLine($"      Volume: {volumeName}");
+                        Console.WriteLine($"      WorkDir: {workDir}");
+                        Console.WriteLine($"      Network: {networkMode}");
+                        
+                        // Vérifier que les fichiers existent dans le volume
+                        var testPath = Path.Combine("/app/ClonedProjects", projectName);
+                        if (Directory.Exists(testPath))
+                        {
+                            Console.WriteLine($"   ✅ Dossier projet trouvé: {testPath}");
+                            var files = Directory.GetFiles(testPath);
+                            Console.WriteLine($"   📄 Fichiers ({files.Length}): {string.Join(", ", files.Select(Path.GetFileName).Take(5))}");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"   ⚠️ Dossier projet NON trouvé: {testPath}");
+                        }
+                    }
+                    else
+                    {
+                        // On est en local, utiliser le chemin direct
+                        bindMount = $"{projectDir}:/src";
+                        Console.WriteLine($"   📁 Mode local: bind={bindMount}");
+                    }
+                    
                     // Créer le conteneur
                     var container = await _docker.Containers.CreateContainerAsync(new CreateContainerParameters
                     {
                         Image = image,
                         Name = containerName,
-                        WorkingDir = "/src",
+                        WorkingDir = workDir,
                         Cmd = new[] { "sh", "-c", jobScriptCombined },
                         Tty = true,
                         HostConfig = new HostConfig
                         {
-                            NetworkMode = "greentrack_greentrack-net",
-                            Binds = new[] { $"{projectDir}:/src" }
+                            NetworkMode = networkMode,
+                            Binds = new[] { bindMount }
                         }
                     });
 

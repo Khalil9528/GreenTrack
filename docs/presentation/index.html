@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GreenTrack - Soutenance</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/theme/white.css">
+    <style>
+        :root {
+            --r-heading-color: #2d5a27;
+            --r-link-color: #4a9c3d;
+            --r-main-font-size: 32px;
+        }
+        .reveal h1, .reveal h2, .reveal h3 {
+            color: #2d5a27;
+            text-transform: none;
+        }
+        .reveal h1 { font-size: 2.2em; }
+        .reveal h2 { font-size: 1.6em; }
+        .reveal h3 { font-size: 1.3em; }
+        .reveal .slides { text-align: left; }
+        .reveal .slides section { padding: 20px; }
+        .reveal ul, .reveal ol { margin-left: 1em; }
+        .reveal li { margin-bottom: 0.5em; }
+        .title-slide { text-align: center !important; }
+        .title-slide h1 { font-size: 2.5em !important; }
+        .green-box {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            border-left: 5px solid #4caf50;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .highlight-box {
+            background: #fff3e0;
+            border-left: 5px solid #ff9800;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        .two-columns {
+            display: flex;
+            gap: 40px;
+        }
+        .two-columns > div { flex: 1; }
+        .architecture-diagram {
+            font-family: monospace;
+            font-size: 0.7em;
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            line-height: 1.4;
+        }
+        .formula {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: serif;
+            font-size: 1.1em;
+            text-align: center;
+            margin: 15px 0;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-card .number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #1976d2;
+        }
+        .stat-card .label {
+            font-size: 0.9em;
+            color: #666;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85em;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background: #4caf50;
+            color: white;
+        }
+        tr:nth-child(even) { background: #f9f9f9; }
+        .icon { font-size: 1.5em; margin-right: 10px; }
+        .footer-note {
+            font-size: 0.6em;
+            color: #888;
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            text-align: center;
+        }
+        .slide-number {
+            font-size: 0.5em;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+    <div class="reveal">
+        <div class="slides">
+
+            <!-- SLIDE 1: Titre -->
+            <section class="title-slide">
+                <h1>🌱 GreenTrack</h1>
+                <h3>Analyse de l'Empreinte Carbone des Pipelines CI/CD</h3>
+                <br><br>
+                <p style="font-size: 0.9em;">
+                    <strong>Présenté par :</strong> Khalil Benkhali<br>
+                    <strong>Date :</strong> 2026
+                </p>
+                <br>
+                <p style="font-size: 0.7em; color: #666;">
+                    Projet de fin d'études
+                </p>
+            </section>
+
+            <!-- SLIDE 2: Sommaire -->
+            <section>
+                <h2>📋 Sommaire</h2>
+                <ol>
+                    <li>Contexte et Problématique</li>
+                    <li>Objectifs du Projet</li>
+                    <li>Architecture Technique</li>
+                    <li>Fonctionnement de GreenTrack</li>
+                    <li>Calcul de l'Empreinte Carbone</li>
+                    <li>Technologies Utilisées</li>
+                    <li>Démonstration</li>
+                    <li>Résultats et Perspectives</li>
+                </ol>
+            </section>
+
+            <!-- SLIDE 3: Contexte -->
+            <section>
+                <h2>🌍 Contexte</h2>
+                <div class="green-box">
+                    <strong>Le numérique représente 4% des émissions mondiales de gaz à effet de serre</strong>
+                    <br>— et ce chiffre double tous les 4 ans.
+                </div>
+                <br>
+                <ul>
+                    <li>Les datacenters consomment <strong>1% de l'électricité mondiale</strong></li>
+                    <li>Les pipelines CI/CD s'exécutent <strong>des millions de fois par jour</strong></li>
+                    <li>Peu d'outils permettent de <strong>mesurer l'impact environnemental</strong> du développement logiciel</li>
+                </ul>
+            </section>
+
+            <!-- SLIDE 4: Problématique -->
+            <section>
+                <h2>❓ Problématique</h2>
+                <br>
+                <div class="highlight-box" style="text-align: center; font-size: 1.2em;">
+                    <em>Comment mesurer et réduire l'empreinte carbone<br>des pipelines CI/CD ?</em>
+                </div>
+                <br><br>
+                <h3>Défis identifiés :</h3>
+                <ul>
+                    <li>Absence de visibilité sur la consommation des pipelines</li>
+                    <li>Difficulté à isoler les ressources consommées par job</li>
+                    <li>Manque de standards pour le calcul carbone du logiciel</li>
+                </ul>
+            </section>
+
+            <!-- SLIDE 5: Objectifs -->
+            <section>
+                <h2>🎯 Objectifs du Projet</h2>
+                <br>
+                <div class="two-columns">
+                    <div>
+                        <h3>Objectifs Principaux</h3>
+                        <ul>
+                            <li>Mesurer la consommation CPU/Mémoire des pipelines</li>
+                            <li>Calculer l'empreinte carbone associée</li>
+                            <li>Fournir un historique des exécutions</li>
+                            <li>Permettre la comparaison entre versions</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3>Objectifs Secondaires</h3>
+                        <ul>
+                            <li>Interface de visualisation intuitive</li>
+                            <li>API RESTful pour l'intégration</li>
+                            <li>Support multi-projets</li>
+                            <li>Détection automatique des changements</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 6: Architecture Générale -->
+            <section>
+                <h2>🏗️ Architecture Générale</h2>
+                <div class="architecture-diagram">
+┌─────────────────────────────────────────────────────────┐
+│                    Frontend (Next.js)                    │
+│                      Port 3001                           │
+└───────────────────────────┬─────────────────────────────┘
+                            │ HTTP/REST
+┌───────────────────────────▼─────────────────────────────┐
+│                  Backend API (ASP.NET Core)              │
+│                      Port 5000                           │
+│  ┌──────────────┐ ┌──────────────┐ ┌──────────────────┐ │
+│  │PipelineService│ │DockerService │ │CarbonCalculation │ │
+│  └──────────────┘ └──────────────┘ └──────────────────┘ │
+└────────┬──────────────────┬─────────────────┬───────────┘
+         │                  │                 │
+    ┌────▼────┐      ┌──────▼──────┐   ┌──────▼──────┐
+    │PostgreSQL│      │   Docker    │   │ Prometheus  │
+    │   DB     │      │  Containers │   │  + Grafana  │
+    └──────────┘      └─────────────┘   └─────────────┘
+                </div>
+            </section>
+
+            <!-- SLIDE 7: Services Docker -->
+            <section>
+                <h2>🐳 Infrastructure Docker</h2>
+                <table>
+                    <tr>
+                        <th>Service</th>
+                        <th>Rôle</th>
+                        <th>Port</th>
+                    </tr>
+                    <tr>
+                        <td>greentrack-api</td>
+                        <td>Backend ASP.NET Core</td>
+                        <td>5000</td>
+                    </tr>
+                    <tr>
+                        <td>greentrack-frontend</td>
+                        <td>Interface Next.js</td>
+                        <td>3001</td>
+                    </tr>
+                    <tr>
+                        <td>greentrack-db</td>
+                        <td>Base PostgreSQL</td>
+                        <td>5432</td>
+                    </tr>
+                    <tr>
+                        <td>prometheus</td>
+                        <td>Collecte métriques</td>
+                        <td>9090</td>
+                    </tr>
+                    <tr>
+                        <td>grafana</td>
+                        <td>Visualisation</td>
+                        <td>3000</td>
+                    </tr>
+                    <tr>
+                        <td>xray-daemon</td>
+                        <td>Tracing AWS</td>
+                        <td>2000</td>
+                    </tr>
+                </table>
+            </section>
+
+            <!-- SLIDE 8: Workflow -->
+            <section>
+                <h2>⚙️ Fonctionnement</h2>
+                <h3>Workflow d'analyse d'un projet</h3>
+                <br>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="text-align: center; flex: 1;">
+                        <div style="background: #e3f2fd; padding: 20px; border-radius: 10px;">
+                            <strong>1. Clonage</strong><br>
+                            <small>Récupération du dépôt Git</small>
+                        </div>
+                    </div>
+                    <div style="font-size: 2em;">→</div>
+                    <div style="text-align: center; flex: 1;">
+                        <div style="background: #fff3e0; padding: 20px; border-radius: 10px;">
+                            <strong>2. Détection</strong><br>
+                            <small>Comparaison des changements</small>
+                        </div>
+                    </div>
+                    <div style="font-size: 2em;">→</div>
+                    <div style="text-align: center; flex: 1;">
+                        <div style="background: #e8f5e9; padding: 20px; border-radius: 10px;">
+                            <strong>3. Exécution</strong><br>
+                            <small>Pipeline dans Docker</small>
+                        </div>
+                    </div>
+                    <div style="font-size: 2em;">→</div>
+                    <div style="text-align: center; flex: 1;">
+                        <div style="background: #fce4ec; padding: 20px; border-radius: 10px;">
+                            <strong>4. Calcul</strong><br>
+                            <small>Empreinte carbone</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 9: Exécution Isolée -->
+            <section>
+                <h2>🔒 Exécution Isolée des Pipelines</h2>
+                <br>
+                <div class="two-columns">
+                    <div>
+                        <h3>Principe</h3>
+                        <ul>
+                            <li>Chaque job s'exécute dans un <strong>conteneur dédié</strong></li>
+                            <li>Isolation complète du système hôte</li>
+                            <li>Mesure précise des ressources</li>
+                            <li>Environnement reproductible</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3>Métriques collectées</h3>
+                        <ul>
+                            <li><strong>CPU</strong> : Utilisation en cœurs</li>
+                            <li><strong>Mémoire</strong> : Consommation en bytes</li>
+                            <li><strong>Durée</strong> : Temps d'exécution</li>
+                            <li><strong>Statut</strong> : Succès/Échec</li>
+                        </ul>
+                    </div>
+                </div>
+                <br>
+                <div class="green-box">
+                    L'API Docker Stats permet de collecter les métriques en temps réel pendant l'exécution.
+                </div>
+            </section>
+
+            <!-- SLIDE 10: Calcul Carbone - Formules -->
+            <section>
+                <h2>🧮 Calcul de l'Empreinte Carbone</h2>
+                <h3>Modèle basé sur les standards Green Software Foundation</h3>
+                <br>
+                <div class="formula">
+                    <strong>Puissance CPU :</strong> P<sub>CPU</sub> = P<sub>min</sub> + U<sub>CPU</sub> × (P<sub>TDP</sub> - P<sub>min</sub>)
+                </div>
+                <div class="formula">
+                    <strong>Énergie :</strong> E = (P<sub>total</sub> × PUE × t) / 1000 &nbsp; [kWh]
+                </div>
+                <div class="formula">
+                    <strong>Carbone :</strong> C<sub>total</sub> = E × I<sub>carbon</sub> + C<sub>embodied</sub>
+                </div>
+                <br>
+                <p style="font-size: 0.8em; color: #666;">
+                    PUE = Power Usage Effectiveness (1.2 pour cloud) | I<sub>carbon</sub> = Intensité carbone régionale
+                </p>
+            </section>
+
+            <!-- SLIDE 11: Constantes -->
+            <section>
+                <h2>📊 Paramètres du Modèle</h2>
+                <div class="two-columns">
+                    <div>
+                        <table style="font-size: 0.8em;">
+                            <tr><th>Paramètre</th><th>Valeur</th></tr>
+                            <tr><td>CPU TDP</td><td>180 W</td></tr>
+                            <tr><td>CPU Min</td><td>10 W</td></tr>
+                            <tr><td>Mémoire</td><td>0.375 W/GB</td></tr>
+                            <tr><td>PUE Cloud</td><td>1.2</td></tr>
+                        </table>
+                    </div>
+                    <div>
+                        <table style="font-size: 0.8em;">
+                            <tr><th>Région</th><th>kg CO2e/kWh</th></tr>
+                            <tr><td>Mondial</td><td>0.475</td></tr>
+                            <tr><td>Europe</td><td>0.276</td></tr>
+                            <tr><td>USA</td><td>0.417</td></tr>
+                            <tr><td>Renouvelable</td><td>0.05</td></tr>
+                        </table>
+                    </div>
+                </div>
+                <br>
+                <div class="highlight-box">
+                    <strong>Carbone embarqué :</strong> 1000 kg CO2e / 35040 heures (durée de vie serveur 4 ans)
+                </div>
+            </section>
+
+            <!-- SLIDE 12: Technologies -->
+            <section>
+                <h2>🛠️ Technologies Utilisées</h2>
+                <br>
+                <div class="two-columns">
+                    <div>
+                        <h3>Backend</h3>
+                        <ul>
+                            <li><strong>ASP.NET Core 8.0</strong> - API REST</li>
+                            <li><strong>Entity Framework Core</strong> - ORM</li>
+                            <li><strong>Docker.DotNet</strong> - Gestion conteneurs</li>
+                            <li><strong>PostgreSQL</strong> - Base de données</li>
+                        </ul>
+                        <br>
+                        <h3>DevOps</h3>
+                        <ul>
+                            <li><strong>Docker Compose</strong> - Orchestration</li>
+                            <li><strong>GitLab CI/CD</strong> - Pipeline</li>
+                            <li><strong>AWS X-Ray</strong> - Tracing</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3>Frontend</h3>
+                        <ul>
+                            <li><strong>Next.js</strong> - Framework React</li>
+                            <li><strong>TypeScript</strong> - Typage</li>
+                        </ul>
+                        <br>
+                        <h3>Monitoring</h3>
+                        <ul>
+                            <li><strong>Prometheus</strong> - Métriques</li>
+                            <li><strong>Grafana</strong> - Dashboards</li>
+                            <li><strong>cAdvisor</strong> - Stats conteneurs</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 13: API -->
+            <section>
+                <h2>🔌 API REST</h2>
+                <br>
+                <table>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Méthode</th>
+                        <th>Description</th>
+                    </tr>
+                    <tr>
+                        <td>/api/projects</td>
+                        <td>GET</td>
+                        <td>Liste des projets</td>
+                    </tr>
+                    <tr>
+                        <td>/api/projects</td>
+                        <td>POST</td>
+                        <td>Créer un projet</td>
+                    </tr>
+                    <tr>
+                        <td>/api/pipelines/add-from-git</td>
+                        <td>POST</td>
+                        <td>Analyser un dépôt Git</td>
+                    </tr>
+                    <tr>
+                        <td>/api/pipelines</td>
+                        <td>GET</td>
+                        <td>Liste des exécutions</td>
+                    </tr>
+                    <tr>
+                        <td>/api/pipelines/{name}/historique</td>
+                        <td>GET</td>
+                        <td>Historique d'un pipeline</td>
+                    </tr>
+                </table>
+            </section>
+
+            <!-- SLIDE 14: Pipeline CI/CD -->
+            <section>
+                <h2>🔄 Pipeline CI/CD du Projet</h2>
+                <br>
+                <div style="display: flex; justify-content: center; gap: 30px;">
+                    <div style="text-align: center;">
+                        <div style="background: #bbdefb; padding: 30px; border-radius: 50%; width: 100px; height: 100px; display: flex; align-items: center; justify-content: center;">
+                            <strong>BUILD</strong>
+                        </div>
+                        <p style="font-size: 0.8em;">Compilation<br>.NET & Next.js</p>
+                    </div>
+                    <div style="font-size: 3em; align-self: center;">→</div>
+                    <div style="text-align: center;">
+                        <div style="background: #c8e6c9; padding: 30px; border-radius: 50%; width: 100px; height: 100px; display: flex; align-items: center; justify-content: center;">
+                            <strong>TEST</strong>
+                        </div>
+                        <p style="font-size: 0.8em;">Tests unitaires<br>+ Couverture</p>
+                    </div>
+                    <div style="font-size: 3em; align-self: center;">→</div>
+                    <div style="text-align: center;">
+                        <div style="background: #ffe0b2; padding: 30px; border-radius: 50%; width: 100px; height: 100px; display: flex; align-items: center; justify-content: center;">
+                            <strong>DOCKER</strong>
+                        </div>
+                        <p style="font-size: 0.8em;">Build images<br>(manuel)</p>
+                    </div>
+                </div>
+                <br>
+                <div class="green-box">
+                    Exécution automatique sur <strong>main</strong> et <strong>merge requests</strong>
+                </div>
+            </section>
+
+            <!-- SLIDE 15: Démonstration -->
+            <section>
+                <h2>🎬 Démonstration</h2>
+                <br>
+                <div style="text-align: center;">
+                    <div class="highlight-box">
+                        <h3>Scénario de démonstration</h3>
+                        <ol style="text-align: left; display: inline-block;">
+                            <li>Lancement de l'application avec Docker Compose</li>
+                            <li>Ajout d'un projet Git via l'API</li>
+                            <li>Visualisation de l'exécution du pipeline</li>
+                            <li>Consultation des résultats et de l'empreinte carbone</li>
+                            <li>Comparaison avec une exécution précédente</li>
+                        </ol>
+                    </div>
+                </div>
+                <br>
+                <p style="text-align: center; font-size: 0.9em; color: #666;">
+                    <em>Démonstration en direct...</em>
+                </p>
+            </section>
+
+            <!-- SLIDE 16: Résultats -->
+            <section>
+                <h2>📈 Exemple de Résultats</h2>
+                <br>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="number">0.446</div>
+                        <div class="label">minutes d'exécution</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number">128.88</div>
+                        <div class="label">Watts CPU</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number">0.695</div>
+                        <div class="label">grammes CO2e</div>
+                    </div>
+                </div>
+                <br>
+                <div class="green-box">
+                    <strong>Décomposition :</strong><br>
+                    • Carbone opérationnel : 0.483g (70%)<br>
+                    • Carbone embarqué : 0.212g (30%)
+                </div>
+            </section>
+
+            <!-- SLIDE 17: Perspectives -->
+            <section>
+                <h2>🚀 Perspectives d'Évolution</h2>
+                <br>
+                <div class="two-columns">
+                    <div>
+                        <h3>Court terme</h3>
+                        <ul>
+                            <li>Dashboard temps réel</li>
+                            <li>Alertes sur seuils carbone</li>
+                            <li>Support GitHub Actions</li>
+                            <li>Export des rapports PDF</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3>Long terme</h3>
+                        <ul>
+                            <li>Intégration API intensité carbone temps réel</li>
+                            <li>ML pour prédiction de durée</li>
+                            <li>Recommandations d'optimisation</li>
+                            <li>Multi-cloud (AWS, Azure, GCP)</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 18: Conclusion -->
+            <section>
+                <h2>✅ Conclusion</h2>
+                <br>
+                <div class="green-box">
+                    <h3>GreenTrack permet de :</h3>
+                    <ul>
+                        <li>✅ Mesurer l'empreinte carbone des pipelines CI/CD</li>
+                        <li>✅ Exécuter les jobs de manière isolée et sécurisée</li>
+                        <li>✅ Suivre l'évolution dans le temps</li>
+                        <li>✅ Sensibiliser les équipes à l'impact environnemental</li>
+                    </ul>
+                </div>
+                <br>
+                <div class="highlight-box">
+                    <strong>Impact :</strong> Première étape vers un développement logiciel plus durable
+                </div>
+            </section>
+
+            <!-- SLIDE 19: Questions -->
+            <section class="title-slide">
+                <h1>❓ Questions</h1>
+                <br><br>
+                <p style="font-size: 1.2em;">Merci de votre attention !</p>
+                <br><br>
+                <p style="font-size: 0.8em; color: #666;">
+                    📧 Contact : khalil.benkhali@email.com<br>
+                    🔗 Repository : gitlab.com/khalil_benkhali/GreenTrack
+                </p>
+            </section>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js"></script>
+    <script>
+        Reveal.initialize({
+            hash: true,
+            slideNumber: 'c/t',
+            showSlideNumber: 'all',
+            transition: 'slide',
+            transitionSpeed: 'default',
+            backgroundTransition: 'fade',
+            center: false,
+            width: 1200,
+            height: 700,
+            margin: 0.1
+        });
+    </script>
+</body>
+</html>

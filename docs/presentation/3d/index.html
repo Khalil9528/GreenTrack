@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GreenTrack - Présentation 3D</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="bg-canvas"></div>
+    <div class="reveal">
+        <div class="slides">
+            <!-- Slide 1: Titre -->
+            <section data-background-gradient="linear-gradient(135deg, #1a472a 0%, #2d5a27 50%, #4a9c3d 100%)">
+                <div class="title-3d">
+                    <h1 class="glow-text">🌱 GreenTrack</h1>
+                    <h3>Analyse de l'Empreinte Carbone des Pipelines CI/CD</h3>
+                    <div class="author-info">
+                        <p><strong>Khalil Benkhali</strong></p>
+                        <p>Soutenance 2026</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 2: Sommaire -->
+            <section>
+                <h2 class="slide-title">📋 Sommaire</h2>
+                <div class="sommaire-grid">
+                    <div class="sommaire-item" data-num="1">Contexte</div>
+                    <div class="sommaire-item" data-num="2">Problématique</div>
+                    <div class="sommaire-item" data-num="3">Objectifs</div>
+                    <div class="sommaire-item" data-num="4">Architecture</div>
+                    <div class="sommaire-item" data-num="5">Fonctionnement</div>
+                    <div class="sommaire-item" data-num="6">Calcul Carbone</div>
+                    <div class="sommaire-item" data-num="7">Technologies</div>
+                    <div class="sommaire-item" data-num="8">Démo & Résultats</div>
+                </div>
+            </section>
+
+            <!-- Slide 3: Contexte -->
+            <section data-auto-animate>
+                <h2 class="slide-title">🌍 Contexte</h2>
+                <div class="stat-hero" data-auto-animate-id="stat">
+                    <span class="big-number">4%</span>
+                    <span class="stat-label">des émissions mondiales de GES</span>
+                </div>
+                <div class="context-cards">
+                    <div class="card-3d"><span class="card-icon">⚡</span><p>1% électricité mondiale</p></div>
+                    <div class="card-3d"><span class="card-icon">🔄</span><p>Millions de pipelines/jour</p></div>
+                    <div class="card-3d"><span class="card-icon">📊</span><p>Peu de mesures disponibles</p></div>
+                </div>
+            </section>
+
+            <!-- Slide 4: Problématique -->
+            <section data-background-gradient="linear-gradient(180deg, #1a1a2e 0%, #16213e 100%)">
+                <h2 class="slide-title light">❓ Problématique</h2>
+                <div class="question-box">
+                    <p>Comment mesurer et réduire l'empreinte carbone des pipelines CI/CD ?</p>
+                </div>
+                <div class="challenges">
+                    <div class="challenge-item"><span>🔍</span> Absence de visibilité</div>
+                    <div class="challenge-item"><span>🎯</span> Isolation difficile</div>
+                    <div class="challenge-item"><span>📏</span> Manque de standards</div>
+                </div>
+            </section>
+
+            <!-- Slide 5: Objectifs -->
+            <section data-auto-animate>
+                <h2 class="slide-title">🎯 Objectifs</h2>
+                <div class="objectives-container">
+                    <div class="obj-column">
+                        <h3>Principaux</h3>
+                        <ul class="obj-list">
+                            <li>Mesurer CPU/Mémoire</li>
+                            <li>Calculer empreinte carbone</li>
+                            <li>Historique des exécutions</li>
+                            <li>Comparaison versions</li>
+                        </ul>
+                    </div>
+                    <div class="obj-column">
+                        <h3>Secondaires</h3>
+                        <ul class="obj-list">
+                            <li>Interface intuitive</li>
+                            <li>API RESTful</li>
+                            <li>Multi-projets</li>
+                            <li>Détection auto changements</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 6: Architecture -->
+            <section>
+                <h2 class="slide-title">🏗️ Architecture</h2>
+                <div class="architecture-3d">
+                    <div class="arch-layer layer-1">Frontend (Next.js)</div>
+                    <div class="arch-arrow">▼</div>
+                    <div class="arch-layer layer-2">
+                        <span>Backend API (ASP.NET Core)</span>
+                        <div class="services-row">
+                            <span class="service-badge">Pipeline</span>
+                            <span class="service-badge">Docker</span>
+                            <span class="service-badge">Carbon</span>
+                        </div>
+                    </div>
+                    <div class="arch-arrow">▼</div>
+                    <div class="arch-bottom">
+                        <div class="arch-layer layer-3">PostgreSQL</div>
+                        <div class="arch-layer layer-3">Docker</div>
+                        <div class="arch-layer layer-3">Prometheus</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 7: Docker Services -->
+            <section>
+                <h2 class="slide-title">🐳 Infrastructure Docker</h2>
+                <div class="docker-grid">
+                    <div class="docker-card"><div class="port">5000</div><strong>API</strong><small>ASP.NET Core</small></div>
+                    <div class="docker-card"><div class="port">3001</div><strong>Frontend</strong><small>Next.js</small></div>
+                    <div class="docker-card"><div class="port">5432</div><strong>Database</strong><small>PostgreSQL</small></div>
+                    <div class="docker-card"><div class="port">9090</div><strong>Prometheus</strong><small>Métriques</small></div>
+                    <div class="docker-card"><div class="port">3000</div><strong>Grafana</strong><small>Dashboards</small></div>
+                    <div class="docker-card"><div class="port">2000</div><strong>X-Ray</strong><small>AWS Tracing</small></div>
+                </div>
+            </section>
+
+            <!-- Slide 8: Workflow -->
+            <section data-auto-animate>
+                <h2 class="slide-title">⚙️ Workflow</h2>
+                <div class="workflow-3d">
+                    <div class="workflow-step" data-auto-animate-id="step1"><span class="step-num">1</span><span class="step-icon">📥</span><span class="step-text">Clonage Git</span></div>
+                    <div class="workflow-arrow">→</div>
+                    <div class="workflow-step" data-auto-animate-id="step2"><span class="step-num">2</span><span class="step-icon">🔍</span><span class="step-text">Détection</span></div>
+                    <div class="workflow-arrow">→</div>
+                    <div class="workflow-step" data-auto-animate-id="step3"><span class="step-num">3</span><span class="step-icon">🐳</span><span class="step-text">Exécution</span></div>
+                    <div class="workflow-arrow">→</div>
+                    <div class="workflow-step" data-auto-animate-id="step4"><span class="step-num">4</span><span class="step-icon">🌱</span><span class="step-text">Calcul CO₂</span></div>
+                </div>
+            </section>
+
+            <!-- Slide 9: Exécution Isolée -->
+            <section>
+                <h2 class="slide-title">🔒 Exécution Isolée</h2>
+                <div class="isolation-demo">
+                    <div class="container-visual">
+                        <div class="container-box">
+                            <div class="container-header">Container Docker</div>
+                            <div class="container-content">
+                                <div class="metric-live"><span>CPU</span><div class="bar"><div class="fill cpu"></div></div></div>
+                                <div class="metric-live"><span>RAM</span><div class="bar"><div class="fill ram"></div></div></div>
+                                <div class="metric-live"><span>Time</span><div class="bar"><div class="fill time"></div></div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="isolation-benefits">
+                        <div class="benefit">✓ Isolation complète</div>
+                        <div class="benefit">✓ Mesure précise</div>
+                        <div class="benefit">✓ Reproductible</div>
+                        <div class="benefit">✓ Sécurisé</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 10: Calcul Carbone -->
+            <section data-background-gradient="linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%)">
+                <h2 class="slide-title light">🧮 Calcul Carbone</h2>
+                <div class="formula-showcase">
+                    <div class="formula-card">
+                        <div class="formula-title">Puissance CPU</div>
+                        <div class="formula-math">P = P<sub>min</sub> + U × (P<sub>TDP</sub> - P<sub>min</sub>)</div>
+                    </div>
+                    <div class="formula-card">
+                        <div class="formula-title">Énergie</div>
+                        <div class="formula-math">E = (P × PUE × t) / 1000 kWh</div>
+                    </div>
+                    <div class="formula-card">
+                        <div class="formula-title">Carbone Total</div>
+                        <div class="formula-math">C = E × I<sub>carbon</sub> + C<sub>embodied</sub></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 11: Paramètres -->
+            <section>
+                <h2 class="slide-title">📊 Paramètres</h2>
+                <div class="params-container">
+                    <div class="params-table">
+                        <div class="param-row header"><span>Paramètre</span><span>Valeur</span></div>
+                        <div class="param-row"><span>CPU TDP</span><span>180 W</span></div>
+                        <div class="param-row"><span>CPU Min</span><span>10 W</span></div>
+                        <div class="param-row"><span>Mémoire</span><span>0.375 W/GB</span></div>
+                        <div class="param-row"><span>PUE Cloud</span><span>1.2</span></div>
+                    </div>
+                    <div class="params-table">
+                        <div class="param-row header"><span>Région</span><span>kg CO₂/kWh</span></div>
+                        <div class="param-row"><span>🌍 Mondial</span><span>0.475</span></div>
+                        <div class="param-row"><span>🇪🇺 Europe</span><span>0.276</span></div>
+                        <div class="param-row"><span>🇺🇸 USA</span><span>0.417</span></div>
+                        <div class="param-row"><span>♻️ Renouvelable</span><span>0.05</span></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 12: Technologies -->
+            <section>
+                <h2 class="slide-title">🛠️ Technologies</h2>
+                <div class="tech-orbit">
+                    <div class="tech-center">GreenTrack</div>
+                    <div class="tech-item" style="--i:0"><span>.NET 8</span></div>
+                    <div class="tech-item" style="--i:1"><span>Next.js</span></div>
+                    <div class="tech-item" style="--i:2"><span>Docker</span></div>
+                    <div class="tech-item" style="--i:3"><span>PostgreSQL</span></div>
+                    <div class="tech-item" style="--i:4"><span>Prometheus</span></div>
+                    <div class="tech-item" style="--i:5"><span>Grafana</span></div>
+                    <div class="tech-item" style="--i:6"><span>AWS</span></div>
+                    <div class="tech-item" style="--i:7"><span>GitLab CI</span></div>
+                </div>
+            </section>
+
+            <!-- Slide 13: API -->
+            <section>
+                <h2 class="slide-title">🔌 API REST</h2>
+                <div class="api-endpoints">
+                    <div class="endpoint"><span class="method get">GET</span><code>/api/projects</code><span class="desc">Liste projets</span></div>
+                    <div class="endpoint"><span class="method post">POST</span><code>/api/projects</code><span class="desc">Créer projet</span></div>
+                    <div class="endpoint"><span class="method post">POST</span><code>/api/pipelines/add-from-git</code><span class="desc">Analyser dépôt</span></div>
+                    <div class="endpoint"><span class="method get">GET</span><code>/api/pipelines</code><span class="desc">Liste exécutions</span></div>
+                    <div class="endpoint"><span class="method get">GET</span><code>/api/pipelines/{name}/historique</code><span class="desc">Historique</span></div>
+                </div>
+            </section>
+
+            <!-- Slide 14: Pipeline CI/CD -->
+            <section>
+                <h2 class="slide-title">🔄 Pipeline CI/CD</h2>
+                <div class="pipeline-visual">
+                    <div class="pipeline-stage build"><div class="stage-icon">🔨</div><div class="stage-name">BUILD</div><div class="stage-desc">.NET & Next.js</div></div>
+                    <div class="pipeline-connector"></div>
+                    <div class="pipeline-stage test"><div class="stage-icon">🧪</div><div class="stage-name">TEST</div><div class="stage-desc">Unitaires + Coverage</div></div>
+                    <div class="pipeline-connector"></div>
+                    <div class="pipeline-stage docker"><div class="stage-icon">🐳</div><div class="stage-name">DOCKER</div><div class="stage-desc">Build Images</div></div>
+                </div>
+                <div class="pipeline-info">Exécution auto sur <strong>main</strong> et <strong>merge requests</strong></div>
+            </section>
+
+            <!-- Slide 15: Démo -->
+            <section data-background-gradient="linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
+                <h2 class="slide-title light">🎬 Démonstration</h2>
+                <div class="demo-steps">
+                    <div class="demo-step"><span>1</span> Lancement Docker Compose</div>
+                    <div class="demo-step"><span>2</span> Ajout projet Git via API</div>
+                    <div class="demo-step"><span>3</span> Exécution pipeline</div>
+                    <div class="demo-step"><span>4</span> Résultats & empreinte carbone</div>
+                    <div class="demo-step"><span>5</span> Comparaison historique</div>
+                </div>
+            </section>
+
+            <!-- Slide 16: Résultats -->
+            <section data-auto-animate>
+                <h2 class="slide-title">📈 Résultats</h2>
+                <div class="results-showcase">
+                    <div class="result-card" data-auto-animate-id="r1">
+                        <div class="result-value">0.446</div>
+                        <div class="result-unit">minutes</div>
+                        <div class="result-label">Durée</div>
+                    </div>
+                    <div class="result-card" data-auto-animate-id="r2">
+                        <div class="result-value">128.88</div>
+                        <div class="result-unit">Watts</div>
+                        <div class="result-label">CPU</div>
+                    </div>
+                    <div class="result-card" data-auto-animate-id="r3">
+                        <div class="result-value green">0.695</div>
+                        <div class="result-unit">g CO₂e</div>
+                        <div class="result-label">Empreinte</div>
+                    </div>
+                </div>
+                <div class="carbon-breakdown">
+                    <div class="breakdown-bar">
+                        <div class="operational" style="width: 70%">Opérationnel 70%</div>
+                        <div class="embodied" style="width: 30%">Embarqué 30%</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 17: Perspectives -->
+            <section>
+                <h2 class="slide-title">🚀 Perspectives</h2>
+                <div class="perspectives-timeline">
+                    <div class="timeline-section">
+                        <h3>Court terme</h3>
+                        <ul>
+                            <li>Dashboard temps réel</li>
+                            <li>Alertes seuils carbone</li>
+                            <li>Support GitHub Actions</li>
+                            <li>Export PDF</li>
+                        </ul>
+                    </div>
+                    <div class="timeline-divider"></div>
+                    <div class="timeline-section">
+                        <h3>Long terme</h3>
+                        <ul>
+                            <li>API intensité carbone live</li>
+                            <li>ML prédiction durée</li>
+                            <li>Recommandations auto</li>
+                            <li>Multi-cloud</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 18: Conclusion -->
+            <section data-background-gradient="linear-gradient(135deg, #11998e 0%, #38ef7d 100%)">
+                <h2 class="slide-title light">✅ Conclusion</h2>
+                <div class="conclusion-points">
+                    <div class="conclusion-item">✅ Mesure empreinte carbone CI/CD</div>
+                    <div class="conclusion-item">✅ Exécution isolée et sécurisée</div>
+                    <div class="conclusion-item">✅ Suivi historique</div>
+                    <div class="conclusion-item">✅ Sensibilisation environnementale</div>
+                </div>
+                <div class="impact-statement">Première étape vers un développement logiciel durable</div>
+            </section>
+
+            <!-- Slide 19: Questions -->
+            <section data-background-gradient="linear-gradient(135deg, #1a472a 0%, #2d5a27 50%, #4a9c3d 100%)">
+                <div class="questions-slide">
+                    <h1 class="glow-text">❓ Questions</h1>
+                    <p class="thanks">Merci de votre attention !</p>
+                    <div class="contact-info">
+                        <p>📧 khalil.benkhali@email.com</p>
+                        <p>🔗 gitlab.com/khalil_benkhali/GreenTrack</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

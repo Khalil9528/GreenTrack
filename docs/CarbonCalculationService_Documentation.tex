@@ -1,0 +1,586 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{enumitem}
+
+\geometry{margin=2.5cm}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    citecolor=blue
+}
+
+\title{
+    \textbf{Documentation Technique} \\
+    \vspace{0.5cm}
+    \Large CarbonCalculationService \\
+    \vspace{0.3cm}
+    \large Modèle de Calcul de l'Empreinte Carbone \\
+    \vspace{0.5cm}
+    \normalsize GreenTrack
+}
+\author{Documentation Technique}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+%==============================================================================
+\section{Introduction}
+%==============================================================================
+
+\subsection{Objectif du Service}
+
+Le \texttt{CarbonCalculationService} est le composant central de GreenTrack responsable du calcul de l'empreinte carbone des pipelines CI/CD. Il convertit les métriques de consommation de ressources (CPU, mémoire, durée) en émissions de CO$_2$ équivalent (CO$_2$e).
+
+\subsection{Standards et Références}
+
+Le modèle de calcul est basé sur les méthodologies reconnues suivantes :
+
+\begin{itemize}
+    \item \textbf{Green Software Foundation} — Software Carbon Intensity (SCI) Specification
+    \item \textbf{Cloud Carbon Footprint} — Méthodologie open-source de Thoughtworks
+    \item \textbf{Teads Engineering} — Modèle de calcul carbone pour le cloud
+    \item \textbf{Electricity Maps} — Données d'intensité carbone par région
+\end{itemize}
+
+\subsection{Composantes de l'Empreinte Carbone}
+
+L'empreinte carbone totale se décompose en deux parties :
+
+\begin{equation}
+\boxed{C_{total} = C_{operational} + C_{embodied}}
+\end{equation}
+
+\begin{itemize}
+    \item \textbf{Carbone opérationnel} ($C_{operational}$) : Émissions liées à la consommation d'électricité pendant l'exécution
+    \item \textbf{Carbone embarqué} ($C_{embodied}$) : Part des émissions de fabrication du matériel attribuable à l'exécution
+\end{itemize}
+
+%==============================================================================
+\section{Modèle Mathématique}
+%==============================================================================
+
+\subsection{Vue d'Ensemble du Pipeline de Calcul}
+
+Le calcul suit une chaîne de transformations :
+
+\begin{center}
+\fbox{Ressources} $\rightarrow$ \fbox{Puissance (W)} $\rightarrow$ \fbox{Énergie (kWh)} $\rightarrow$ \fbox{Carbone (kg CO$_2$e)}
+\end{center}
+
+%------------------------------------------------------------------------------
+\subsection{Étape 1 : Calcul de la Puissance CPU}
+%------------------------------------------------------------------------------
+
+\subsubsection{Équation}
+
+La puissance CPU est calculée par interpolation linéaire entre la puissance au repos et le TDP (Thermal Design Power) :
+
+\begin{equation}
+\boxed{P_{CPU} = \left( P_{min} + U_{CPU} \times (P_{TDP} - P_{min}) \right) \times N_{cores}}
+\end{equation}
+
+Où :
+\begin{itemize}
+    \item $P_{CPU}$ : Puissance totale du CPU (Watts)
+    \item $P_{min}$ : Puissance minimale au repos = \textbf{10 W}
+    \item $P_{TDP}$ : Thermal Design Power = \textbf{180 W}
+    \item $U_{CPU}$ : Taux d'utilisation normalisé (0 à 1)
+    \item $N_{cores}$ : Nombre de cœurs utilisés
+\end{itemize}
+
+\subsubsection{Justification}
+
+Le modèle linéaire est une approximation couramment utilisée dans l'industrie. En réalité, la relation entre utilisation et consommation n'est pas parfaitement linéaire, mais cette approximation offre un bon compromis entre précision et simplicité.
+
+\subsubsection{Exemple}
+
+Pour une utilisation de 0.7 cœurs pendant une exécution :
+\begin{align*}
+U_{CPU} &= \min(0.7, 1.0) = 0.7 \\
+P_{CPU} &= (10 + 0.7 \times (180 - 10)) \times \max(0.7, 1.0) \\
+P_{CPU} &= (10 + 0.7 \times 170) \times 1.0 \\
+P_{CPU} &= 129 \text{ W}
+\end{align*}
+
+%------------------------------------------------------------------------------
+\subsection{Étape 2 : Calcul de la Puissance Mémoire}
+%------------------------------------------------------------------------------
+
+\subsubsection{Équation}
+
+\begin{equation}
+\boxed{P_{memory} = \frac{M_{bytes}}{1024^3} \times P_{GB}}
+\end{equation}
+
+Où :
+\begin{itemize}
+    \item $P_{memory}$ : Puissance mémoire (Watts)
+    \item $M_{bytes}$ : Mémoire utilisée (bytes)
+    \item $P_{GB}$ : Puissance par GB = \textbf{0.375 W/GB} (DDR4)
+\end{itemize}
+
+\subsubsection{Justification}
+
+La valeur de 0.375 W/GB est basée sur les spécifications typiques de la mémoire DDR4 en environnement serveur. Cette valeur inclut la consommation du contrôleur mémoire.
+
+\subsubsection{Exemple}
+
+Pour 2 GB de mémoire utilisée :
+\begin{align*}
+P_{memory} &= 2 \times 0.375 = 0.75 \text{ W}
+\end{align*}
+
+%------------------------------------------------------------------------------
+\subsection{Étape 3 : Calcul de la Puissance Stockage}
+%------------------------------------------------------------------------------
+
+\subsubsection{Équation}
+
+\begin{equation}
+\boxed{P_{storage} = P_{active} \times \alpha + P_{idle} \times (1 - \alpha)}
+\end{equation}
+
+Où :
+\begin{itemize}
+    \item $P_{storage}$ : Puissance stockage (Watts)
+    \item $P_{active}$ : Puissance SSD actif = \textbf{2.0 W}
+    \item $P_{idle}$ : Puissance SSD au repos = \textbf{0.5 W}
+    \item $\alpha$ : Ratio d'activité = \textbf{0.2} (20\% du temps actif)
+\end{itemize}
+
+\subsubsection{Calcul}
+
+\begin{align*}
+P_{storage} &= 2.0 \times 0.2 + 0.5 \times 0.8 \\
+P_{storage} &= 0.4 + 0.4 = 0.8 \text{ W}
+\end{align*}
+
+%------------------------------------------------------------------------------
+\subsection{Étape 4 : Calcul de la Puissance Réseau}
+%------------------------------------------------------------------------------
+
+\subsubsection{Équation}
+
+\begin{equation}
+\boxed{P_{network} = P_{Gbps} \times B_{avg}}
+\end{equation}
+
+Où :
+\begin{itemize}
+    \item $P_{network}$ : Puissance réseau (Watts)
+    \item $P_{Gbps}$ : Puissance par Gbps = \textbf{0.06 W/Gbps}
+    \item $B_{avg}$ : Bande passante moyenne = \textbf{0.1 Gbps} (100 Mbps)
+\end{itemize}
+
+\subsubsection{Calcul}
+
+\begin{align*}
+P_{network} &= 0.06 \times 0.1 = 0.006 \text{ W}
+\end{align*}
+
+%------------------------------------------------------------------------------
+\subsection{Étape 5 : Puissance Totale}
+%------------------------------------------------------------------------------
+
+\subsubsection{Équation}
+
+\begin{equation}
+\boxed{P_{total} = P_{CPU} + P_{memory} + P_{storage} + P_{network}}
+\end{equation}
+
+%------------------------------------------------------------------------------
+\subsection{Étape 6 : Application du PUE}
+%------------------------------------------------------------------------------
+
+\subsubsection{Équation}
+
+Le PUE (Power Usage Effectiveness) représente l'efficacité énergétique du datacenter :
+
+\begin{equation}
+\boxed{P_{effective} = P_{total} \times PUE}
+\end{equation}
+
+\subsubsection{Valeurs du PUE}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Type d'infrastructure} & \textbf{PUE} & \textbf{Signification} \\
+\midrule
+Cloud (AWS, Azure, GCP) & 1.2 & Très efficace \\
+Moyenne mondiale & 1.58 & Standard \\
+Datacenter ancien & 2.0+ & Inefficace \\
+\bottomrule
+\end{tabular}
+\caption{Valeurs de PUE selon le type d'infrastructure}
+\end{table}
+
+Un PUE de 1.2 signifie que pour 1 kWh consommé par les serveurs, 0.2 kWh supplémentaire est utilisé pour le refroidissement et l'infrastructure.
+
+%------------------------------------------------------------------------------
+\subsection{Étape 7 : Calcul de l'Énergie}
+%------------------------------------------------------------------------------
+
+\subsubsection{Équation}
+
+\begin{equation}
+\boxed{E = \frac{P_{effective} \times t}{1000}}
+\end{equation}
+
+Où :
+\begin{itemize}
+    \item $E$ : Énergie consommée (kWh)
+    \item $P_{effective}$ : Puissance effective (Watts)
+    \item $t$ : Durée d'exécution (heures)
+\end{itemize}
+
+%------------------------------------------------------------------------------
+\subsection{Étape 8 : Calcul du Carbone Opérationnel}
+%------------------------------------------------------------------------------
+
+\subsubsection{Équation}
+
+\begin{equation}
+\boxed{C_{operational} = E \times I_{carbon}}
+\end{equation}
+
+Où :
+\begin{itemize}
+    \item $C_{operational}$ : Carbone opérationnel (kg CO$_2$e)
+    \item $E$ : Énergie consommée (kWh)
+    \item $I_{carbon}$ : Intensité carbone (kg CO$_2$e/kWh)
+\end{itemize}
+
+\subsubsection{Intensités Carbone par Région}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Région} & \textbf{Intensité (kg CO$_2$e/kWh)} & \textbf{Source} \\
+\midrule
+Moyenne mondiale & 0.475 & IEA \\
+Europe (UE) & 0.276 & Electricity Maps \\
+États-Unis & 0.417 & EPA \\
+Énergie renouvelable & 0.05 & Estimation \\
+\bottomrule
+\end{tabular}
+\caption{Intensité carbone par région}
+\end{table}
+
+%------------------------------------------------------------------------------
+\subsection{Étape 9 : Calcul du Carbone Embarqué}
+%------------------------------------------------------------------------------
+
+\subsubsection{Équation}
+
+\begin{equation}
+\boxed{C_{embodied} = \frac{C_{manufacturing}}{L_{server}} \times t}
+\end{equation}
+
+Où :
+\begin{itemize}
+    \item $C_{embodied}$ : Carbone embarqué (kg CO$_2$e)
+    \item $C_{manufacturing}$ : Émissions de fabrication = \textbf{1000 kg CO$_2$e}
+    \item $L_{server}$ : Durée de vie du serveur = \textbf{35040 heures} (4 ans)
+    \item $t$ : Durée d'exécution (heures)
+\end{itemize}
+
+\subsubsection{Justification}
+
+La valeur de 1000 kg CO$_2$e représente les émissions moyennes pour la fabrication d'un serveur, incluant :
+\begin{itemize}
+    \item Extraction des matières premières
+    \item Fabrication des composants (CPU, RAM, SSD)
+    \item Assemblage et transport
+\end{itemize}
+
+%------------------------------------------------------------------------------
+\subsection{Étape 10 : Empreinte Carbone Totale}
+%------------------------------------------------------------------------------
+
+\subsubsection{Équation Finale}
+
+\begin{equation}
+\boxed{C_{total} = C_{operational} + C_{embodied}}
+\end{equation}
+
+%==============================================================================
+\section{Récapitulatif des Constantes}
+%==============================================================================
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llcl}
+\toprule
+\textbf{Constante} & \textbf{Description} & \textbf{Valeur} & \textbf{Unité} \\
+\midrule
+\multicolumn{4}{l}{\textit{Consommation électrique}} \\
+CPU\_TDP\_WATTS & TDP du CPU & 180.0 & W \\
+CPU\_MIN\_WATTS & Puissance CPU au repos & 10.0 & W \\
+MEMORY\_POWER\_PER\_GB & Puissance mémoire DDR4 & 0.375 & W/GB \\
+DISK\_ACTIVE\_WATTS & Puissance SSD actif & 2.0 & W \\
+DISK\_IDLE\_WATTS & Puissance SSD repos & 0.5 & W \\
+NETWORK\_WATTS\_PER\_GBPS & Puissance réseau & 0.06 & W/Gbps \\
+\midrule
+\multicolumn{4}{l}{\textit{Infrastructure}} \\
+PUE & PUE moyen mondial & 1.58 & — \\
+PUE\_CLOUD & PUE cloud optimisé & 1.2 & — \\
+\midrule
+\multicolumn{4}{l}{\textit{Intensité carbone}} \\
+CARBON\_INTENSITY\_GLOBAL & Moyenne mondiale & 0.475 & kg CO$_2$e/kWh \\
+CARBON\_INTENSITY\_EU & Europe & 0.276 & kg CO$_2$e/kWh \\
+CARBON\_INTENSITY\_US & États-Unis & 0.417 & kg CO$_2$e/kWh \\
+CARBON\_INTENSITY\_RENEWABLE & Renouvelable & 0.05 & kg CO$_2$e/kWh \\
+\midrule
+\multicolumn{4}{l}{\textit{Carbone embarqué}} \\
+EMBODIED\_CARBON\_SERVER & Fabrication serveur & 1000.0 & kg CO$_2$e \\
+SERVER\_LIFESPAN\_HOURS & Durée de vie & 35040 & heures \\
+\bottomrule
+\end{tabular}
+\caption{Constantes du modèle de calcul}
+\end{table}
+
+%==============================================================================
+\section{Exemple de Calcul Complet}
+%==============================================================================
+
+\subsection{Données d'Entrée}
+
+\begin{itemize}
+    \item CPU utilisé : 0.7 cœurs
+    \item Mémoire utilisée : 512 MB = 536 870 912 bytes
+    \item Durée : 0.446 minutes = 0.00743 heures
+    \item Région : Global
+\end{itemize}
+
+\subsection{Calcul Étape par Étape}
+
+\textbf{1. Puissance CPU :}
+\begin{align*}
+P_{CPU} &= (10 + 0.7 \times 170) \times 1.0 = 129 \text{ W}
+\end{align*}
+
+\textbf{2. Puissance Mémoire :}
+\begin{align*}
+P_{memory} &= \frac{536870912}{1024^3} \times 0.375 = 0.5 \times 0.375 = 0.1875 \text{ W}
+\end{align*}
+
+\textbf{3. Puissance Stockage :}
+\begin{align*}
+P_{storage} &= 2.0 \times 0.2 + 0.5 \times 0.8 = 0.8 \text{ W}
+\end{align*}
+
+\textbf{4. Puissance Réseau :}
+\begin{align*}
+P_{network} &= 0.06 \times 0.1 = 0.006 \text{ W}
+\end{align*}
+
+\textbf{5. Puissance Totale :}
+\begin{align*}
+P_{total} &= 129 + 0.1875 + 0.8 + 0.006 = 129.99 \text{ W}
+\end{align*}
+
+\textbf{6. Application du PUE :}
+\begin{align*}
+P_{effective} &= 129.99 \times 1.58 = 205.4 \text{ W}
+\end{align*}
+
+\textbf{7. Énergie :}
+\begin{align*}
+E &= \frac{205.4 \times 0.00743}{1000} = 0.001526 \text{ kWh}
+\end{align*}
+
+\textbf{8. Carbone Opérationnel :}
+\begin{align*}
+C_{operational} &= 0.001526 \times 0.475 = 0.000725 \text{ kg CO}_2\text{e}
+\end{align*}
+
+\textbf{9. Carbone Embarqué :}
+\begin{align*}
+C_{embodied} &= \frac{1000}{35040} \times 0.00743 = 0.000212 \text{ kg CO}_2\text{e}
+\end{align*}
+
+\textbf{10. Total :}
+\begin{align*}
+C_{total} &= 0.000725 + 0.000212 = \boxed{0.000937 \text{ kg CO}_2\text{e} = 0.937 \text{ g CO}_2\text{e}}
+\end{align*}
+
+%==============================================================================
+\section{Limitations du Modèle}
+%==============================================================================
+
+\subsection{Limitations Techniques}
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Modèle linéaire CPU simplifié}
+    \begin{itemize}
+        \item Le modèle suppose une relation linéaire entre utilisation et consommation
+        \item En réalité, la courbe est non-linéaire (plus efficace à charge moyenne)
+        \item Les processeurs modernes ont des états de puissance dynamiques (C-states, P-states)
+    \end{itemize}
+    
+    \item \textbf{TDP comme référence}
+    \begin{itemize}
+        \item Le TDP est une valeur thermique, pas une mesure exacte de consommation
+        \item La consommation réelle peut dépasser le TDP (turbo boost)
+        \item Varie significativement selon le modèle de CPU
+    \end{itemize}
+    
+    \item \textbf{Métriques Docker approximatives}
+    \begin{itemize}
+        \item Les statistiques Docker sont des échantillons, pas des mesures continues
+        \item La fréquence d'échantillonnage peut manquer des pics de consommation
+        \item L'overhead du conteneur n'est pas comptabilisé
+    \end{itemize}
+    
+    \item \textbf{Stockage et réseau estimés}
+    \begin{itemize}
+        \item Les valeurs sont des estimations basées sur des patterns typiques CI/CD
+        \item Pas de mesure réelle des I/O disque ou réseau
+        \item Le ratio d'activité (20\%) est une hypothèse
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Limitations Méthodologiques}
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Intensité carbone statique}
+    \begin{itemize}
+        \item Les valeurs sont des moyennes annuelles
+        \item L'intensité réelle varie selon l'heure (solaire le jour, fossile la nuit)
+        \item Pas d'intégration avec des API temps réel (Electricity Maps)
+    \end{itemize}
+    
+    \item \textbf{PUE moyen}
+    \begin{itemize}
+        \item Le PUE réel du datacenter n'est pas connu
+        \item Varie selon la saison (refroidissement plus coûteux en été)
+        \item Les valeurs cloud sont des estimations des fournisseurs
+    \end{itemize}
+    
+    \item \textbf{Carbone embarqué simplifié}
+    \begin{itemize}
+        \item Utilise une valeur moyenne pour tous les serveurs
+        \item Ne prend pas en compte le type de matériel réel
+        \item L'allocation temporelle suppose une utilisation uniforme
+    \end{itemize}
+    
+    \item \textbf{Scope limité}
+    \begin{itemize}
+        \item Ne compte pas les émissions Scope 3 complètes
+        \item Exclut : transport des données, équipements réseau intermédiaires
+        \item Exclut : consommation des développeurs, infrastructure de build
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Limitations de Précision}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Composante} & \textbf{Incertitude estimée} & \textbf{Impact} \\
+\midrule
+Puissance CPU & $\pm$ 20-30\% & Élevé \\
+Puissance Mémoire & $\pm$ 10-15\% & Faible \\
+Puissance Stockage & $\pm$ 50\% & Faible \\
+Puissance Réseau & $\pm$ 50\% & Négligeable \\
+PUE & $\pm$ 10-20\% & Moyen \\
+Intensité carbone & $\pm$ 20-40\% & Élevé \\
+Carbone embarqué & $\pm$ 30-50\% & Moyen \\
+\midrule
+\textbf{Total estimé} & $\pm$ 30-50\% & — \\
+\bottomrule
+\end{tabular}
+\caption{Estimation des incertitudes du modèle}
+\end{table}
+
+%==============================================================================
+\section{Améliorations Possibles}
+%==============================================================================
+
+\subsection{Court Terme}
+
+\begin{itemize}
+    \item Intégration de l'API Electricity Maps pour l'intensité carbone en temps réel
+    \item Détection automatique du type de CPU pour ajuster le TDP
+    \item Mesure réelle des I/O disque via cgroups
+    \item Ajout de profils de consommation par type de workload
+\end{itemize}
+
+\subsection{Moyen Terme}
+
+\begin{itemize}
+    \item Modèle non-linéaire pour la consommation CPU (courbe polynomiale)
+    \item Intégration avec les métriques des fournisseurs cloud (AWS Carbon Footprint)
+    \item Machine learning pour prédire la consommation basée sur l'historique
+    \item Support des GPU et accélérateurs
+\end{itemize}
+
+\subsection{Long Terme}
+
+\begin{itemize}
+    \item Mesure directe via des compteurs matériels (RAPL pour Intel)
+    \item Analyse du cycle de vie complet (LCA)
+    \item Intégration avec les systèmes de reporting RSE
+    \item Certification et audit par des organismes tiers
+\end{itemize}
+
+%==============================================================================
+\section{Références}
+%==============================================================================
+
+\begin{enumerate}
+    \item Green Software Foundation. \textit{Software Carbon Intensity (SCI) Specification}. \url{https://sci.greensoftware.foundation/}
+    
+    \item Cloud Carbon Footprint. \textit{Methodology}. \url{https://www.cloudcarbonfootprint.org/docs/methodology/}
+    
+    \item Electricity Maps. \textit{Real-time Carbon Intensity Data}. \url{https://app.electricitymaps.com/}
+    
+    \item Uptime Institute. \textit{Global Data Center Survey 2023 - PUE Statistics}.
+    
+    \item International Energy Agency (IEA). \textit{CO2 Emissions from Fuel Combustion}.
+    
+    \item EPA. \textit{eGRID - Emissions \& Generation Resource Integrated Database}.
+    
+    \item Teads Engineering. \textit{Building an AWS EC2 Carbon Emissions Dataset}. 2021.
+\end{enumerate}
+
+%==============================================================================
+\section{Annexe : Formule Complète}
+%==============================================================================
+
+L'équation complète du modèle peut s'écrire :
+
+\begin{equation}
+\boxed{
+\begin{aligned}
+C_{total} = & \underbrace{\frac{\left[ \left( P_{min} + U \cdot (P_{TDP} - P_{min}) \right) \cdot N + \frac{M}{1024^3} \cdot P_{mem} + P_{disk} + P_{net} \right] \cdot PUE \cdot t}{1000} \cdot I_{carbon}}_{\text{Carbone opérationnel}} \\
+& + \underbrace{\frac{C_{manuf}}{L} \cdot t}_{\text{Carbone embarqué}}
+\end{aligned}
+}
+\end{equation}
+
+Où toutes les variables sont définies dans les sections précédentes.
+
+\end{document}

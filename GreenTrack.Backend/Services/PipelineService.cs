@@ -389,10 +389,80 @@ namespace GreenTrack.Backend.Services
         /// </summary>
         private List<string> DetectPipelines(string projectPath)
         {
-            var yamlFiles = new List<string>();
-            yamlFiles.AddRange(Directory.GetFiles(projectPath, "*.yml", SearchOption.AllDirectories));
-            yamlFiles.AddRange(Directory.GetFiles(projectPath, "*.yaml", SearchOption.AllDirectories));
-            return yamlFiles;
+            var pipelines = new List<string>();
+            
+            // Fichiers de pipeline CI connus
+            var ciFileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ".gitlab-ci.yml",
+                ".gitlab-ci.yaml",
+                ".github/workflows",  // GitHub Actions (dossier)
+                "Jenkinsfile",
+                ".travis.yml",
+                ".circleci/config.yml",
+                "azure-pipelines.yml",
+                "bitbucket-pipelines.yml"
+            };
+            
+            // Chercher .gitlab-ci.yml à la racine
+            var gitlabCi = Path.Combine(projectPath, ".gitlab-ci.yml");
+            if (File.Exists(gitlabCi))
+            {
+                pipelines.Add(gitlabCi);
+                Console.WriteLine($"   ✅ Pipeline détectée: .gitlab-ci.yml");
+            }
+            
+            var gitlabCiYaml = Path.Combine(projectPath, ".gitlab-ci.yaml");
+            if (File.Exists(gitlabCiYaml))
+            {
+                pipelines.Add(gitlabCiYaml);
+                Console.WriteLine($"   ✅ Pipeline détectée: .gitlab-ci.yaml");
+            }
+            
+            // Chercher GitHub Actions
+            var githubWorkflows = Path.Combine(projectPath, ".github", "workflows");
+            if (Directory.Exists(githubWorkflows))
+            {
+                foreach (var workflow in Directory.GetFiles(githubWorkflows, "*.yml"))
+                {
+                    pipelines.Add(workflow);
+                    Console.WriteLine($"   ✅ Pipeline détectée: .github/workflows/{Path.GetFileName(workflow)}");
+                }
+                foreach (var workflow in Directory.GetFiles(githubWorkflows, "*.yaml"))
+                {
+                    pipelines.Add(workflow);
+                    Console.WriteLine($"   ✅ Pipeline détectée: .github/workflows/{Path.GetFileName(workflow)}");
+                }
+            }
+            
+            // Autres CI (Travis, CircleCI, Azure, etc.)
+            var travisCi = Path.Combine(projectPath, ".travis.yml");
+            if (File.Exists(travisCi))
+            {
+                pipelines.Add(travisCi);
+                Console.WriteLine($"   ✅ Pipeline détectée: .travis.yml");
+            }
+            
+            var circleCi = Path.Combine(projectPath, ".circleci", "config.yml");
+            if (File.Exists(circleCi))
+            {
+                pipelines.Add(circleCi);
+                Console.WriteLine($"   ✅ Pipeline détectée: .circleci/config.yml");
+            }
+            
+            var azurePipelines = Path.Combine(projectPath, "azure-pipelines.yml");
+            if (File.Exists(azurePipelines))
+            {
+                pipelines.Add(azurePipelines);
+                Console.WriteLine($"   ✅ Pipeline détectée: azure-pipelines.yml");
+            }
+            
+            if (pipelines.Count == 0)
+            {
+                Console.WriteLine($"   ⚠️ Aucune pipeline CI détectée dans {projectPath}");
+            }
+            
+            return pipelines;
         }
 
         /// <summary>

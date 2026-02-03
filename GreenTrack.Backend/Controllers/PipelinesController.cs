@@ -23,13 +23,18 @@ namespace GreenTrack.Backend.Controllers
         }
 
         [HttpPost("add-from-git")]
-        public IActionResult AddFromGit([FromBody] string gitUrl)
+        public IActionResult AddFromGit([FromBody] string? gitUrlBody = null, [FromQuery] string? gitUrl = null)
         {
             try
             {
-                _service.AddProjectFromGitAsync(gitUrl);
-                //_service.AddProjectFromGit(gitUrl);
-                return Ok("Projet et pipelines analysés et stockés avec succès !");
+                var url = gitUrlBody ?? gitUrl;
+                if (string.IsNullOrEmpty(url))
+                {
+                    return BadRequest("gitUrl est requis (en body JSON ou en query parameter)");
+                }
+                
+                _service.AddProjectFromGitAsync(url);
+                return Ok($"Analyse du projet {url} lancée avec succès !");
             }
             catch (Exception ex)
             {
