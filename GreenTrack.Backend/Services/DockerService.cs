@@ -20,7 +20,7 @@ namespace GreenTrack.Backend.Services
 
             Console.WriteLine("🔌 Initialisation du client Docker...");
             var dockerHost = Environment.GetEnvironmentVariable("DOCKER_HOST") ?? "unix:///var/run/docker.sock";
-            Console.WriteLine($"🔗 Connexion à Docker via : {dockerHost}");
+            Console.WriteLine($"Etape 1 :🔗 Connexion à Docker via : {dockerHost}");
             _docker = new DockerClientConfiguration(
                 new Uri(dockerHost)
             ).CreateClient();
@@ -32,7 +32,7 @@ namespace GreenTrack.Backend.Services
             {
                 Console.WriteLine("⏳ Test de la connexion Docker...");
                 await _docker.System.PingAsync();
-                Console.WriteLine("✅ Docker connecté !");
+                Console.WriteLine("Etape 2 : ✅ Docker connecté !");
             }
             catch (Exception ex)
             {
