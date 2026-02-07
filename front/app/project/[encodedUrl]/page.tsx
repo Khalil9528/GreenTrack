@@ -249,7 +249,8 @@ export default function ProjectHistoryPage({
                   dataKey="carbon"
                   stroke="hsl(var(--primary))"
                   strokeWidth={2}
-                  dot={{ fill: "hsl(var(--primary))", r: 4 }}
+                  dot={{ fill: "hsl(var(--primary))", r: 4, strokeWidth: 2 }}
+                  activeDot={{ r: 6, fill: "hsl(var(--primary))", stroke: "hsl(var(--background))", strokeWidth: 2 }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -284,6 +285,7 @@ export default function ProjectHistoryPage({
                     stroke="#f97316"
                     strokeWidth={2}
                     dot={{ fill: "#f97316", r: 3 }}
+                    activeDot={{ r: 5, fill: "#f97316", stroke: "hsl(var(--background))", strokeWidth: 2 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -316,6 +318,7 @@ export default function ProjectHistoryPage({
                     stroke="#3b82f6"
                     strokeWidth={2}
                     dot={{ fill: "#3b82f6", r: 3 }}
+                    activeDot={{ r: 5, fill: "#3b82f6", stroke: "hsl(var(--background))", strokeWidth: 2 }}
                   />
                 </LineChart>
               </ResponsiveContainer>

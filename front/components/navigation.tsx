@@ -6,6 +6,7 @@ import { Leaf, Menu, X, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useState } from "react"
+import { ModeToggle } from "./ui/mode-toggle"
 
 export function Navigation() {
   const pathname = usePathname()
@@ -19,7 +20,7 @@ export function Navigation() {
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border/40 bg-card/80 backdrop-blur-xl backdrop-saturate-150">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-width-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           <Link href="/" className="group flex items-center gap-3 transition-opacity hover:opacity-80">
             <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary shadow-lg shadow-primary/25 transition-all group-hover:shadow-xl group-hover:shadow-primary/35 group-hover:scale-105">
@@ -36,29 +37,35 @@ export function Navigation() {
             </div>
           </Link>
 
-          <div className="hidden md:flex md:items-center md:gap-2">
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  "relative rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200",
-                  pathname === link.href
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-                )}
-              >
-                {link.label}
-                {pathname === link.href && (
-                  <div className="absolute inset-x-0 -bottom-[17px] mx-auto h-0.5 w-8 rounded-full bg-primary" />
-                )}
-              </Link>
-            ))}
+          <div className="hidden md:flex md:items-center md:gap-4">
+            <div className="flex items-center gap-2">
+              {links.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={cn(
+                    "relative rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200",
+                    pathname === link.href
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+                  )}
+                >
+                  {link.label}
+                  {pathname === link.href && (
+                    <div className="absolute inset-x-0 -bottom-[17px] mx-auto h-0.5 w-8 rounded-full bg-primary" />
+                  )}
+                </Link>
+              ))}
+            </div>
+            <ModeToggle />
           </div>
 
-          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </Button>
+          <div className="flex items-center gap-2 md:hidden">
+            <ModeToggle />
+            <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </Button>
+          </div>
         </div>
 
         {mobileMenuOpen && (
