@@ -12,7 +12,7 @@ const _geistMono = Geist_Mono({ subsets: ["latin"] })
 export const metadata: Metadata = {
   title: "GreenTrack - CI/CD Carbon Footprint Tracker",
   description: "Track the carbon footprint of your CI/CD pipelines",
-  generator: "v0.app",
+  generator: "GreenTrack App",
   icons: {
     icon: [
       {
