@@ -82,10 +82,12 @@ export default function CalculatePage() {
       // Wait for pipeline to complete
       while (attempts < maxAttempts) {
         const hasData = await checkPipeline()
+        
         if (hasData) {
-          setProgress(90)
-          setProcessingStatus("Calculating carbon footprint...")
-          await new Promise(resolve => setTimeout(resolve, 500))
+          // Si on a les données, on fait un bond final rapide et propre
+          setProgress(95)
+          setProcessingStatus("Data received! Finalizing calculation...")
+          await new Promise(resolve => setTimeout(resolve, 800))
           
           setProgress(100)
           setProcessingStatus("Complete!")
@@ -93,15 +95,24 @@ export default function CalculatePage() {
           
           setTimeout(() => {
             router.push(`/project/${encodeURIComponent(gitUrl)}`)
-          }, 1500)
+          }, 1000)
           return
         }
         
         attempts++
-        const progressIncrement = Math.min(40 + (attempts * 1.5), 85)
-        setProgress(progressIncrement)
-        setProcessingStatus(`Waiting for pipeline execution... (${attempts}/${maxAttempts})`)
-        await new Promise(resolve => setTimeout(resolve, 2000)) // Wait 2 seconds
+        
+        /* 
+           On ralentit la barre au fur et à mesure qu'on approche de 90%.
+           Elle ne passera à 100% que SI hasData est true.
+        */
+        setProgress((prev) => {
+          if (prev < 20) return prev + 2; // Rapide au début
+          if (prev < 70) return prev + 1; // Ralentit pendant l'attente
+          return prev + 0.06; // Presque à l'arrêt tant que le container tourne
+        })
+
+        setProcessingStatus(`Pipeline execution in progress... (${attempts}/${maxAttempts})`)
+        await new Promise(resolve => setTimeout(resolve, 3000)) 
       }
 
       // If we reach here, pipeline took too long
