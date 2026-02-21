@@ -54,80 +54,63 @@ export default function CalculatePage() {
     setProcessingStatus("Cloning repository...")
 
     try {
-      // Trigger pipeline execution
-      setProgress(20)
       await api.addProjectFromGit(gitUrl)
       
-      setProgress(40)
-      setProcessingStatus("Executing pipeline...")
+      setProgress(30)
+      setProcessingStatus("Executing pipelines...")
       
-      // Poll for pipeline completion
       let attempts = 0
-      const maxAttempts = 30 // 30 attempts * 2 seconds = 60 seconds max
-      
-      const checkPipeline = async (): Promise<boolean> => {
-        try {
-          const projects = await api.getProjects()
-          const project = projects.find(p => p.url === gitUrl)
-          
-          if (project && project.pipelines && project.pipelines.length > 0) {
-            return true
-          }
-          return false
-        } catch {
-          return false
-        }
-      }
+      const maxAttempts = 40 
+      let lastPipelineCount = 0
+      let stabilityCount = 0
 
-      // Wait for pipeline to complete
+      // Polling intelligent : on attend que le nombre de pipelines se stabilise
       while (attempts < maxAttempts) {
-        const hasData = await checkPipeline()
-        
-        if (hasData) {
-          // Si on a les données, on fait un bond final rapide et propre
-          setProgress(95)
-          setProcessingStatus("Data received! Finalizing calculation...")
-          await new Promise(resolve => setTimeout(resolve, 800))
-          
-          setProgress(100)
-          setProcessingStatus("Complete!")
-          setSuccess(true)
-          
-          setTimeout(() => {
-            router.push(`/project/${encodeURIComponent(gitUrl)}`)
-          }, 1000)
-          return
-        }
-        
-        attempts++
-        
-        /* 
-           On ralentit la barre au fur et à mesure qu'on approche de 90%.
-           Elle ne passera à 100% que SI hasData est true.
-        */
-        setProgress((prev) => {
-          if (prev < 20) return prev + 2; // Rapide au début
-          if (prev < 70) return prev + 1; // Ralentit pendant l'attente
-          return prev + 0.06; // Presque à l'arrêt tant que le container tourne
-        })
+        const projects = await api.getProjects()
+        const project = projects.find(p => p.url === gitUrl)
+        const currentCount = project?.pipelines?.length || 0
 
-        setProcessingStatus(`Pipeline execution in progress... (${attempts}/${maxAttempts})`)
-        await new Promise(resolve => setTimeout(resolve, 3000)) 
+        // Si on a au moins une pipeline
+        if (currentCount > 0) {
+          // Si le nombre a augmenté depuis la dernière fois, le back travaille encore
+          if (currentCount > lastPipelineCount) {
+            lastPipelineCount = currentCount
+            stabilityCount = 0 // On reset l'attente car ça bouge encore
+            setProgress(Math.min(70 + (currentCount * 5), 92)) // La barre avance avec le nombre de pipelines
+            setProcessingStatus(`Processing pipeline ${currentCount}...`)
+          } else {
+            // Le nombre n'a pas bougé, on attend une 2ème confirmation pour être sûr
+            stabilityCount++
+          }
+
+          // Si le nombre est stable pendant 2 tours (6 secondes), on considère que c'est fini
+          if (stabilityCount >= 2) {
+            setProgress(100)
+            setProcessingStatus("All pipelines completed!")
+            setSuccess(true)
+            setTimeout(() => {
+              router.push(`/project/${encodeURIComponent(gitUrl)}`)
+            }, 1000)
+            return
+          }
+        }
+
+        attempts++
+        // Si on n'a toujours rien, on fait progresser la barre très lentement
+        if (currentCount === 0) {
+          setProgress((prev) => Math.min(prev + 0.5, 65))
+          setProcessingStatus(`Waiting for Docker initialization... (${attempts}/${maxAttempts})`)
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 3000))
       }
 
-      // If we reach here, pipeline took too long
-      setProgress(100)
-      setProcessingStatus("Pipeline execution taking longer than expected...")
-      setSuccess(true)
-      setTimeout(() => {
-        router.push(`/project/${encodeURIComponent(gitUrl)}`)
-      }, 1500)
+      // Timeout final
+      router.push(`/project/${encodeURIComponent(gitUrl)}`)
       
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to calculate carbon footprint')
+      setError(err instanceof Error ? err.message : 'Error')
       setLoading(false)
-      setProgress(0)
-      setProcessingStatus("")
     }
   }
 
