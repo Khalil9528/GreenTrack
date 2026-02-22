@@ -216,48 +216,61 @@ export default function ProjectHistoryPage({
 
         {/* Carbon Footprint Evolution Chart */}
         <Card className="mb-8">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5" />
-              Carbon Footprint Evolution
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis dataKey="name" className="text-xs" tick={{ fill: "hsl(var(--muted-foreground))" }} />
-                <YAxis
-                  className="text-xs"
-                  tick={{ fill: "hsl(var(--muted-foreground))" }}
-                  label={{
-                    value: "kg CO₂e",
-                    angle: -90,
-                    position: "insideLeft",
-                    style: { fill: "hsl(var(--muted-foreground))" },
-                  }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "hsl(var(--card))",
-                    border: "1px solid hsl(var(--border))",
-                    borderRadius: "var(--radius)",
-                  }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="carbon"
-                  stroke="hsl(var(--primary))"
-                  strokeWidth={2}
-                  dot={{ fill: "hsl(var(--primary))", r: 4, strokeWidth: 2 }}
-                  activeDot={{ r: 6, fill: "hsl(var(--primary))", stroke: "hsl(var(--background))", strokeWidth: 2 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <BarChart3 className="h-5 w-5" />
+            Carbon Footprint Evolution
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.4} />
+              
+              <XAxis 
+                dataKey="name" 
+                className="text-xs" 
+                tick={{ fill: "var(--foreground)", opacity: 0.7 }} 
+                axisLine={{ stroke: "var(--border)" }}
+                tickLine={false}
+              />
+              
+              <YAxis
+                className="text-xs"
+                tick={{ fill: "var(--foreground)", opacity: 0.7 }}
+                axisLine={{ stroke: "var(--border)" }}
+                tickLine={false}
+                label={{
+                  value: "kg CO₂e",
+                  angle: -90,
+                  position: "insideLeft",
+                  style: { fill: "var(--foreground)", fontWeight: 500, opacity: 0.9 },
+                  offset: 10
+                }}
+              />
 
-        {/* Resource Usage Charts */}
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: "var(--popover)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "var(--radius)",
+                  color: "var(--popover-foreground)",
+                }}
+                itemStyle={{ color: "var(--primary)" }}
+              />
+
+              <Line
+                type="monotone"
+                dataKey="carbon"
+                stroke="var(--primary)"
+                strokeWidth={3}
+                dot={{ fill: "var(--primary)", r: 4, strokeWidth: 2 }}
+                activeDot={{ r: 6, fill: "var(--primary)", stroke: "var(--background)", strokeWidth: 2 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
         <div className="grid gap-6 lg:grid-cols-2 mb-8">
           <Card>
             <CardHeader>
@@ -270,14 +283,16 @@ export default function ProjectHistoryPage({
               <ResponsiveContainer width="100%" height={200}>
                 <LineChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis dataKey="name" className="text-xs" tick={{ fill: "hsl(var(--muted-foreground))" }} />
-                  <YAxis className="text-xs" tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                  <XAxis dataKey="name" className="text-xs" tick={{ fill: "var(--foreground)", opacity: 0.7 }}/>
+                  <YAxis className="text-xs" tick={{ fill: "var(--foreground)", opacity: 0.7 } } />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "hsl(var(--card))",
-                      border: "1px solid hsl(var(--border))",
+                      backgroundColor: "var(--popover)",
+                      border: "1px solid var(--border)",
                       borderRadius: "var(--radius)",
+                      color: "var(--popover-foreground)",
                     }}
+                    itemStyle={{ color: "var(--primary)" }}
                   />
                   <Line
                     type="monotone"
@@ -303,14 +318,16 @@ export default function ProjectHistoryPage({
               <ResponsiveContainer width="100%" height={200}>
                 <LineChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis dataKey="name" className="text-xs" tick={{ fill: "hsl(var(--muted-foreground))" }} />
-                  <YAxis className="text-xs" tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                  <XAxis dataKey="name" className="text-xs" tick={{ fill: "var(--foreground)", opacity: 0.7 }} />
+                  <YAxis className="text-xs" tick={{ fill: "var(--foreground)", opacity: 0.7 }} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "hsl(var(--card))",
-                      border: "1px solid hsl(var(--border))",
+                      backgroundColor: "var(--popover)",
+                      border: "1px solid var(--border)",
                       borderRadius: "var(--radius)",
+                      color: "var(--popover-foreground)",
                     }}
+                    itemStyle={{ color: "var(--primary)" }}
                   />
                   <Line
                     type="monotone"
