@@ -1,109 +1,25 @@
 \chapter{Conclusion}
+\index{conclusion}
 
-\section{Bilan global du travail}
+\section{Bilan}
 
-Ce projet a permis de développer \greentrack{}, une plateforme fonctionnelle de mesure de l'empreinte carbone des pipelines CI/CD. Les objectifs initiaux ont été atteints :
+Ce projet a permis de développer \greentrack{}, une plateforme fonctionnelle de mesure de l'empreinte carbone\index{empreinte carbone} des pipelines CI/CD\index{CI/CD}. Les objectifs initiaux ont été atteints : automatisation du processus de bout en bout (du clonage Git au rapport carbone), support de 9 langages de programmation, exécution isolée dans des conteneurs dédiés, calcul basé sur des méthodologies reconnues (Cloud Carbon Footprint, Teads Engineering) et visualisation via une interface web.
 
-\begin{enumerate}
-    \item \textbf{Automatisation complète} : Du clonage Git à la génération du rapport carbone, le processus est entièrement automatisé
-    \item \textbf{Multi-langages} : Le système supporte 9 langages de programmation grâce à la détection automatique d'images Docker
-    \item \textbf{Isolation} : Chaque job s'exécute dans un conteneur dédié, garantissant reproductibilité et sécurité
-    \item \textbf{Précision} : Les modèles de calcul utilisés sont basés sur des méthodologies reconnues (Cloud Carbon Footprint, Teads Engineering)
-    \item \textbf{Visualisation} : Une interface web permet de consulter et analyser les résultats
-\end{enumerate}
+Le projet démontre qu'il est techniquement possible de mesurer l'empreinte carbone des pipelines CI/CD de manière automatisée, ouvrant la voie à une optimisation de l'impact environnemental du développement logiciel.
 
-Le projet démontre qu'il est techniquement possible de mesurer l'empreinte carbone des pipelines CI/CD de manière automatisée, ouvrant la voie à une prise de conscience et une optimisation de l'impact environnemental du développement logiciel.
+\section{Compétences acquises}
 
-\section{Apports personnels}
+Ce projet a permis d'acquérir des compétences en architecture logicielle distribuée, en utilisation programmatique de Docker\index{Docker} via l'API Docker.DotNet, en modèles de calcul d'empreinte carbone et en mise en place d'une stack d'observabilité (Prometheus\index{Prometheus}, Grafana\index{Grafana}, X-Ray\index{X-Ray}).
 
-\subsection{Compétences techniques acquises}
+\section{Perspectives}
 
-Ce projet a permis d'acquérir et de renforcer de nombreuses compétences :
+Plusieurs axes d'amélioration sont envisagés :
 
 \begin{itemize}
-    \item \textbf{Architecture logicielle} : Conception d'une application distribuée avec séparation des responsabilités
-    \item \textbf{Conteneurisation avancée} : Utilisation programmatique de Docker via l'API Docker.DotNet
-    \item \textbf{Green IT} : Compréhension des modèles de calcul d'empreinte carbone et des enjeux environnementaux du numérique
-    \item \textbf{Observabilité} : Mise en place d'une stack de monitoring complète (Prometheus, Grafana, X-Ray)
-    \item \textbf{DevOps} : Création de pipelines CI/CD et compréhension approfondie de leur fonctionnement
+    \item \textbf{Court terme} : support de GitHub Actions\index{GitHub Actions}, authentification pour dépôts privés, exécution parallèle des jobs
+    \item \textbf{Moyen terme} : recommandations d'optimisation automatiques, comparaison entre branches, alertes sur dépassement de seuil
+    \item \textbf{Long terme} : modèles prédictifs par machine learning, intégration directe dans les plateformes CI/CD existantes, contribution à la standardisation de la mesure d'empreinte carbone du développement logiciel
 \end{itemize}
-
-\subsection{Compétences transversales}
-
-Au-delà des aspects techniques, ce projet a développé :
-
-\begin{itemize}
-    \item \textbf{Gestion de projet} : Planification, priorisation et suivi d'un projet complexe
-    \item \textbf{Recherche} : Analyse de l'état de l'art et synthèse de sources variées
-    \item \textbf{Rédaction technique} : Production d'une documentation complète et structurée
-    \item \textbf{Résolution de problèmes} : Débogage de systèmes distribués et conteneurisés
-\end{itemize}
-
-\section{Limites rencontrées}
-
-\subsection{Limites techniques}
-
-\begin{enumerate}
-    \item \textbf{Précision des mesures} : Les métriques Docker sont des snapshots ponctuels, ce qui peut sous-estimer ou surestimer la consommation réelle pour des jobs très courts ou très variables
-    
-    \item \textbf{Overhead de conteneurisation} : Le temps de création et de démarrage des conteneurs ajoute un overhead non négligeable pour les jobs courts
-    
-    \item \textbf{Dépendances externes} : La fiabilité du système dépend de la disponibilité des registres Docker et des dépôts Git
-\end{enumerate}
-
-\subsection{Limites méthodologiques}
-
-\begin{enumerate}
-    \item \textbf{Modèle de calcul} : Les coefficients utilisés (TDP CPU, intensité carbone) sont des moyennes qui peuvent varier significativement selon le matériel et la localisation réels
-    
-    \item \textbf{Carbone embarqué} : L'amortissement linéaire du carbone embarqué est une simplification qui ne reflète pas la complexité de l'allocation des ressources partagées
-    
-    \item \textbf{Scope limité} : Le calcul ne prend pas en compte l'empreinte du réseau, du stockage persistant, ni des services tiers utilisés par les pipelines
-\end{enumerate}
-
-\section{Perspectives d'amélioration}
-
-\subsection{Améliorations techniques}
-
-\begin{enumerate}
-    \item \textbf{Mesures continues} : Implémenter une collecte de métriques en continu pendant l'exécution des jobs pour une meilleure précision
-    
-    \item \textbf{Support étendu} : Ajouter le support de GitHub Actions, Azure Pipelines et autres formats de CI/CD
-    
-    \item \textbf{Cache intelligent} : Mettre en place un système de cache des dépendances pour réduire le temps d'exécution et l'empreinte des builds répétés
-    
-    \item \textbf{Parallélisation} : Permettre l'exécution parallèle des jobs indépendants pour refléter le comportement réel des pipelines
-\end{enumerate}
-
-\subsection{Améliorations fonctionnelles}
-
-\begin{enumerate}
-    \item \textbf{Recommandations} : Développer un système de recommandations automatiques pour réduire l'empreinte carbone (choix d'images plus légères, optimisation des scripts, etc.)
-    
-    \item \textbf{Intégration CI/CD} : Créer des plugins pour GitLab et GitHub permettant d'intégrer \greentrack{} directement dans les pipelines existants
-    
-    \item \textbf{Benchmarking} : Permettre la comparaison de l'empreinte entre différentes branches ou versions d'un projet
-    
-    \item \textbf{Alertes} : Mettre en place un système d'alertes lorsque l'empreinte dépasse un seuil défini
-\end{enumerate}
-
-\subsection{Perspectives de recherche}
-
-\begin{enumerate}
-    \item \textbf{Modèles prédictifs} : Utiliser le machine learning pour prédire l'empreinte carbone d'un pipeline avant son exécution
-    
-    \item \textbf{Optimisation automatique} : Développer des algorithmes d'optimisation automatique des pipelines pour minimiser l'empreinte tout en maintenant la fonctionnalité
-    
-    \item \textbf{Standardisation} : Contribuer à l'élaboration de standards pour la mesure et le reporting de l'empreinte carbone des processus de développement logiciel
-\end{enumerate}
-
-\section{Conclusion générale}
-
-\greentrack{} représente une contribution concrète à la problématique de l'empreinte environnementale du développement logiciel. En rendant visible et mesurable l'impact carbone des pipelines CI/CD, ce projet permet aux équipes de développement de prendre des décisions éclairées pour réduire leur empreinte.
-
-Le secteur du numérique fait face à un défi majeur : concilier l'innovation technologique avec la nécessité de réduire les émissions de gaz à effet de serre. Les outils comme \greentrack{} sont essentiels pour accompagner cette transition vers un développement logiciel plus responsable.
-
-Ce projet démontre que les principes du Green IT peuvent être appliqués de manière pratique et automatisée, sans compromettre la productivité des équipes de développement. Il ouvre la voie à une nouvelle génération d'outils DevOps intégrant nativement les considérations environnementales.
 
 \vspace{1cm}
 

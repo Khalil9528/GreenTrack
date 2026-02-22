@@ -1,0 +1,239 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[top=2cm, bottom=2cm, left=2.5cm, right=2.5cm]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{greentrack}{RGB}{34,139,34}
+
+\hypersetup{colorlinks=true, linkcolor=greentrack, urlcolor=greentrack}
+
+% En-tête / pied de page
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textcolor{greentrack}{\textbf{GreenTrack -- Speech de soutenance}}}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Style des titres de slides
+\titleformat{\section}
+  {\Large\bfseries\color{greentrack}}
+  {Slide \thesection~--~}{0em}{}
+\titlespacing{\section}{0pt}{1.5em}{0.5em}
+
+% Commande pour les indications scéniques
+\newcommand{\indication}[1]{\par\noindent\textcolor{gray}{\textit{#1}}\par\vspace{0.2cm}}
+
+\onehalfspacing
+
+\begin{document}
+
+% Page de titre
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+{\Huge\bfseries\textcolor{greentrack}{GreenTrack}}\\[0.5cm]
+{\Large Plateforme de Mesure de l'Empreinte Carbone\\des Pipelines CI/CD}\\[2cm]
+{\LARGE\textbf{Speech de soutenance}}\\[1cm]
+{\large ISIMA -- Filière F2, Génie Logiciel et Systèmes Informatiques}\\[1cm]
+{\large Khalil BENKHALI (Backend)\\Taha AIT AHMED OUAAL (Frontend)}\\[1cm]
+{\large Encadrants : Loic YON, Aurelie AUBERT}\\[1cm]
+{\large Année universitaire 2025--2026}
+\vfill
+\end{titlepage}
+
+% ============================================================
+\section{Page de titre}
+% ============================================================
+
+Bonjour à tous. Je suis Khalil BENKHALI, étudiant en filière F2 Génie Logiciel et Systèmes Informatiques à l'ISIMA. Je vais vous présenter le projet GreenTrack, que j'ai réalisé en binôme avec Taha AIT AHMED OUAAL, sous l'encadrement de Loic YON et Aurelie AUBERT.
+
+GreenTrack est une plateforme qui mesure l'empreinte carbone des pipelines CI/CD. Pour résumer simplement : vous lui donnez l'URL d'un dépôt Git, et elle vous dit combien de CO2 votre pipeline de build émet.
+
+J'ai travaillé sur toute la partie backend, c'est-à-dire l'API, l'exécution des pipelines et le calcul carbone. Taha s'est occupé de l'interface web frontend.
+
+% ============================================================
+\section{Contexte et motivation}
+% ============================================================
+
+Pourquoi ce projet ? Partons d'un constat. Le secteur du numérique représente aujourd'hui 3,7\% des émissions mondiales de gaz à effet de serre. C'est autant que le transport aérien. Et ce chiffre augmente de 9\% par an.
+
+Dans cette empreinte, il y a une part qu'on oublie souvent : les pipelines CI/CD. Ce sont ces processus automatisés qui se déclenchent à chaque commit pour compiler le code, lancer les tests, construire les images Docker, déployer en production. Sur un projet actif, ça peut représenter des dizaines d'exécutions par jour, chaque jour de l'année, sur des serveurs qui consomment de l'électricité.
+
+Le problème, c'est que personne ne mesure cet impact. Les développeurs n'ont aucune visibilité sur le coût environnemental de leurs pipelines. On ne sait pas combien de CO2 émet un build, quel job est le plus gourmand, ni comment optimiser.
+
+C'est de ce constat qu'est née l'idée de GreenTrack.
+
+% ============================================================
+\section{Sommaire}
+% ============================================================
+
+Voici le plan de ma présentation. Je vais d'abord préciser la problématique et les objectifs du projet. Ensuite, je ferai un tour rapide de l'état de l'art pour situer GreenTrack par rapport aux outils existants. Je présenterai le modèle de calcul scientifique sur lequel on s'appuie, puis l'architecture technique et le fonctionnement de la plateforme. Je montrerai les résultats concrets obtenus sur un vrai projet open source. Je parlerai des difficultés rencontrées et des limitations, avant de conclure avec le bilan et les perspectives.
+
+% ============================================================
+\section{Problématique et objectifs}
+% ============================================================
+
+La problématique centrale du projet est la suivante : comment mesurer de manière automatisée l'empreinte carbone des pipelines CI/CD, pour permettre aux développeurs d'identifier ce qui consomme le plus et d'optimiser leurs processus ?
+
+Pour y répondre, on s'est fixé six objectifs. Le premier, c'est de pouvoir cloner automatiquement n'importe quel dépôt Git public à partir de son URL. Le deuxième, c'est de détecter les fichiers de pipeline, en l'occurrence les fichiers \texttt{.gitlab-ci.yml}. Le troisième, c'est d'exécuter chaque job du pipeline dans un conteneur Docker isolé, exactement comme le ferait GitLab CI. Le quatrième, c'est de collecter les métriques de consommation CPU et mémoire pendant l'exécution. Le cinquième, c'est de convertir ces métriques en grammes de CO2 en utilisant des modèles de calcul reconnus. Et le sixième, c'est de fournir une interface web pour visualiser les résultats.
+
+L'idée, c'est que l'utilisateur n'a qu'une seule chose à faire : coller une URL. Tout le reste est automatisé.
+
+% ============================================================
+\section{État de l'art}
+% ============================================================
+
+Avant de développer GreenTrack, on a étudié les outils existants dans le domaine.
+
+Cloud Carbon Footprint, développé par Thoughtworks, mesure l'empreinte carbone des ressources cloud sur AWS, GCP et Azure. C'est un bon outil, mais il travaille au niveau de la facturation cloud, pas au niveau des pipelines CI/CD.
+
+CodeCarbon est une bibliothèque Python qui mesure les émissions de CO2 pendant l'exécution de code. Elle est surtout utilisée dans le machine learning. Le problème, c'est qu'elle ne fonctionne qu'avec du Python et ne sait pas analyser un pipeline multi-langages.
+
+Green Metrics Tool, développé par Green Coding Berlin, mesure l'empreinte de conteneurs Docker. C'est le plus proche de ce qu'on fait, mais il nécessite une configuration manuelle des conteneurs à mesurer. Il ne sait pas cloner un dépôt et détecter automatiquement les pipelines.
+
+Comme vous le voyez dans le tableau, GreenTrack est le seul outil qui combine le clonage automatique, la détection de pipeline, l'exécution isolée et l'analyse CI/CD de bout en bout. C'est notre positionnement.
+
+% ============================================================
+\section{Modèle de calcul}
+% ============================================================
+
+Passons au modèle de calcul. On ne peut pas inventer une formule de calcul carbone, il faut s'appuyer sur des méthodologies reconnues. On a utilisé deux références : Cloud Carbon Footprint de Thoughtworks et les travaux de Teads Engineering.
+
+Le principe est le suivant. On mesure la consommation CPU et mémoire d'un job pendant son exécution. On convertit ça en watts, puis en kilowattheures en multipliant par la durée. Ensuite, on multiplie par l'intensité carbone du réseau électrique, c'est-à-dire combien de CO2 est émis pour produire un kilowattheure d'électricité. Et on applique le PUE, le Power Usage Effectiveness, qui représente le surcoût énergétique du datacenter pour le refroidissement, l'éclairage, etc.
+
+Mais il y a un deuxième volet qu'on oublie souvent : le carbone embarqué. C'est le CO2 émis pour fabriquer le serveur. Un serveur typique, c'est environ 1000 kg de CO2 à la fabrication, amortis sur 4 ans de durée de vie. On répartit cette empreinte au prorata du temps d'utilisation.
+
+Dans nos tests, le carbone embarqué représente jusqu'à 40\% de l'empreinte totale pour des exécutions courtes. C'est un chiffre qui surprend, mais qui montre l'importance de ne pas se limiter au carbone opérationnel.
+
+% ============================================================
+\section{Architecture technique}
+% ============================================================
+
+Côté architecture, GreenTrack est une application distribuée en couches, orchestrée par Docker Compose avec 8 conteneurs.
+
+En haut, la couche présentation : c'est le frontend développé par Taha en Next.js et React. C'est l'interface où l'utilisateur soumet un dépôt et consulte les résultats.
+
+En dessous, la couche API : c'est le backend que j'ai développé en ASP.NET Core avec .NET 8. Il expose une API REST qui reçoit les requêtes du frontend.
+
+La couche services contient la logique métier. Le PipelineService orchestre tout le processus. Le DockerService pilote le daemon Docker de manière programmatique via la bibliothèque Docker.DotNet pour créer, démarrer et détruire des conteneurs à la volée. Le CarbonCalculationService implémente les formules de calcul qu'on vient de voir.
+
+La couche données, c'est PostgreSQL avec Entity Framework Core pour la persistance des projets et des résultats.
+
+Et enfin la couche infrastructure : Prometheus et Grafana pour le monitoring, AWS X-Ray et OpenTelemetry pour le tracing distribué.
+
+Un point technique important : le backend tourne lui-même dans un conteneur Docker, et il doit créer d'autres conteneurs pour exécuter les jobs. C'est du Docker-in-Docker, ce qui a posé des défis que j'aborderai plus tard.
+
+% ============================================================
+\section{Fonctionnement}
+% ============================================================
+
+Concrètement, comment ça marche ? Le processus se déroule en cinq étapes.
+
+Première étape : l'utilisateur colle l'URL d'un dépôt Git dans l'interface. Par exemple, l'URL d'un projet GitLab.
+
+Deuxième étape : le backend clone le dépôt et cherche les fichiers de pipeline. Il parcourt le répertoire pour trouver un \texttt{.gitlab-ci.yml}.
+
+Troisième étape : le fichier YAML est parsé avec la bibliothèque YamlDotNet. On en extrait les stages, les jobs, les images Docker, les scripts, les variables, les services. On reconstitue la structure complète du pipeline.
+
+Quatrième étape : chaque job est exécuté dans un conteneur Docker dédié. Le conteneur utilise l'image spécifiée dans le YAML. Si aucune image n'est spécifiée, GreenTrack analyse les commandes du script pour deviner le langage. Par exemple, s'il voit \texttt{npm install}, il choisit \texttt{node:20-alpine}. S'il voit \texttt{dotnet build}, il choisit l'image .NET SDK. On supporte 9 langages de cette manière. Pendant l'exécution, on collecte les métriques CPU et mémoire via l'API Docker Stats.
+
+Cinquième étape : les métriques sont injectées dans le modèle de calcul, l'empreinte CO2 est calculée, et tout est sauvegardé en base de données. L'utilisateur peut alors consulter les résultats dans l'interface.
+
+% ============================================================
+\section{Résultats -- Test sur go-micro}
+% ============================================================
+
+Pour valider GreenTrack, on l'a testé sur un vrai projet : go-micro, un template officiel GitLab pour les microservices en Go. C'est un projet réel, avec un vrai pipeline GitLab CI contenant 4 jobs sur 3 stages.
+
+Voici les résultats. Le job format, qui vérifie le formatage du code Go, a pris 3 minutes 13 avec 0.39 cores de CPU et 54 Mo de RAM. Le job test, qui lance les tests unitaires, a pris 2 minutes 85 avec des métriques similaires. Le job compile, qui devait compiler le binaire, a pris 3 minutes 52 mais a échoué. J'expliquerai pourquoi dans la slide sur les difficultés. Et le job deploy, qui ne fait qu'un echo, a pris 19 secondes.
+
+Au total, le pipeline a duré 9 minutes 80 et a émis 11.56 grammes de CO2. Ça se décompose en 6.90 grammes de carbone opérationnel et 4.66 grammes de carbone embarqué.
+
+Un point intéressant : les jobs format et test prennent chacun environ 3 minutes alors qu'ils font des opérations légères. C'est parce que le \texttt{before\_script} global exécute \texttt{go mod download} à chaque job, ce qui retélécharge toutes les dépendances Go à chaque fois. C'est exactement le genre d'optimisation que GreenTrack permet d'identifier.
+
+% ============================================================
+\section{Résultats -- Visualisation}
+% ============================================================
+
+Voici la visualisation graphique des résultats. Le graphique en barres montre la durée de chaque job. On voit clairement que les trois premiers jobs prennent entre 2 et 4 minutes, tandis que le deploy est négligeable.
+
+En termes de chiffres clés : la consommation CPU totale est de 83.55 watts, la consommation mémoire est de 0.02 watt, ce qui est très faible. L'énergie totale consommée est de 0.0165 kilowattheure.
+
+Ces données sont accessibles via l'interface web et stockées en base PostgreSQL. Cela permet de suivre l'évolution de l'empreinte dans le temps : si on relance l'analyse après une modification du pipeline, on peut comparer les résultats et voir si l'empreinte a augmenté ou diminué.
+
+L'empreinte de 11.56 grammes peut sembler dérisoire. Mais si on prend un projet avec 50 commits par jour, ça fait 578 grammes par jour, soit 211 kg de CO2 par an, rien que pour un seul projet. À l'échelle d'une entreprise avec des centaines de projets, ça devient significatif.
+
+% ============================================================
+\section{Difficultés rencontrées et solutions}
+% ============================================================
+
+Comme tout projet technique, on a rencontré des difficultés. Je vais en détailler trois.
+
+La première, c'est le bug du job compile sur go-micro. Le script du pipeline utilise la variable \texttt{\$CI\_PROJECT\_DIR} pour spécifier le chemin de sortie du binaire compilé. Cette variable est automatiquement définie par GitLab CI dans son environnement natif. Mais GreenTrack ne l'injectait pas dans les conteneurs. Résultat : le chemin de sortie était vide, et \texttt{go build} échouait. En plus, le script fait un \texttt{apt install unzip} sans le flag \texttt{-y}, ce qui bloque en mode non-interactif. La correction a été d'injecter les variables CI standard de GitLab -- \texttt{CI\_PROJECT\_DIR}, \texttt{CI\_PROJECT\_NAME}, \texttt{CI\_COMMIT\_BRANCH} -- ainsi que \texttt{DEBIAN\_FRONTEND=noninteractive} dans l'environnement de chaque conteneur. Ce bug est intéressant parce qu'il illustre bien la différence entre simuler un environnement CI et l'environnement réel de GitLab.
+
+La deuxième difficulté, c'est le Docker-in-Docker. Le backend GreenTrack tourne dans un conteneur Docker, et il doit créer d'autres conteneurs pour exécuter les jobs. Pour que ça fonctionne, on monte le socket Docker de l'hôte dans le conteneur backend, et on utilise un volume partagé pour que les sources du projet soient accessibles par les conteneurs de jobs. C'est une configuration délicate qui a demandé pas mal de débogage.
+
+La troisième difficulté, c'est la précision des métriques. L'API Docker Stats renvoie un snapshot ponctuel de la consommation CPU et mémoire. Ce n'est pas une moyenne sur toute la durée du job. Pour un job qui a des pics de consommation suivis de périodes d'inactivité, le snapshot peut sous-estimer ou surestimer la consommation réelle. On a identifié comme piste d'amélioration une collecte périodique pendant toute la durée du job, avec calcul d'une moyenne pondérée.
+
+% ============================================================
+\section{Limitations}
+% ============================================================
+
+Soyons honnêtes sur les limitations actuelles de GreenTrack.
+
+Premièrement, on ne supporte que GitLab CI. Les fichiers GitHub Actions ou Azure Pipelines ne sont pas reconnus. C'est une limitation importante car GitHub Actions est très répandu.
+
+Deuxièmement, les jobs sont exécutés séquentiellement, les uns après les autres. Dans un vrai pipeline GitLab, les jobs d'un même stage s'exécutent en parallèle. Notre mesure de durée totale est donc surestimée par rapport à la réalité.
+
+Troisièmement, on ne supporte que les dépôts publics. Les dépôts privés nécessiteraient un mécanisme d'authentification qu'on n'a pas implémenté.
+
+Quatrièmement, les coefficients du modèle de calcul sont des moyennes génériques. Le TDP de 180 watts correspond à un CPU serveur typique, mais le vrai matériel peut être différent. L'intensité carbone dépend du pays et de l'heure de la journée. On utilise une valeur fixe alors qu'en réalité elle varie.
+
+Ces limitations sont autant de pistes d'amélioration pour la suite du projet. Chacune a une solution technique identifiée.
+
+% ============================================================
+\section{Bilan et compétences acquises}
+% ============================================================
+
+Faisons le bilan. Tous les objectifs qu'on s'était fixés au départ ont été atteints. GreenTrack est une plateforme fonctionnelle qui automatise tout le processus, de l'URL Git jusqu'au rapport carbone. On supporte 9 langages de programmation, chaque job s'exécute dans un conteneur isolé, le calcul s'appuie sur des méthodologies scientifiques reconnues, et les résultats sont consultables via une interface web.
+
+En termes de compétences, ce projet m'a beaucoup apporté. J'ai appris à concevoir une architecture logicielle distribuée avec plusieurs conteneurs qui communiquent entre eux. J'ai découvert l'utilisation programmatique de Docker via l'API Docker.DotNet, ce qui est très différent de l'utilisation en ligne de commande. J'ai approfondi les modèles de calcul d'empreinte carbone, un domaine que je ne connaissais pas du tout. Et j'ai mis en place une stack d'observabilité complète avec Prometheus, Grafana, X-Ray et OpenTelemetry.
+
+Le travail en binôme avec Taha a aussi été formateur. La séparation backend/frontend nous a obligés à définir un contrat d'API clair et à communiquer régulièrement pour que les deux parties s'intègrent correctement.
+
+% ============================================================
+\section{Perspectives}
+% ============================================================
+
+Pour la suite, on a identifié trois horizons.
+
+À court terme, la priorité serait d'ajouter le support de GitHub Actions, qui est le format de pipeline le plus utilisé aujourd'hui. On voudrait aussi ajouter l'authentification pour les dépôts privés et permettre l'exécution parallèle des jobs d'un même stage.
+
+À moyen terme, on envisage un système de recommandations automatiques. Par exemple, GreenTrack pourrait suggérer d'utiliser une image Docker plus légère, de mettre en cache les dépendances, ou de fusionner certains jobs. On voudrait aussi permettre la comparaison entre branches : est-ce que ma feature branch émet plus de CO2 que la branche main ? Et mettre en place des alertes quand l'empreinte dépasse un seuil défini par l'équipe.
+
+À long terme, on pourrait utiliser du machine learning pour prédire l'empreinte d'un pipeline avant même de l'exécuter, en se basant sur l'historique. L'aboutissement naturel serait d'intégrer GreenTrack directement dans les plateformes CI/CD sous forme de plugin GitLab ou GitHub, pour que la mesure carbone fasse partie du workflow de développement standard.
+
+% ============================================================
+\section{Conclusion}
+% ============================================================
+
+Pour conclure, GreenTrack répond à un besoin réel : rendre visible et mesurable l'impact carbone des pipelines CI/CD. Aujourd'hui, les développeurs optimisent le temps d'exécution de leurs pipelines, mais pas leur empreinte environnementale, simplement parce qu'ils n'ont pas les outils pour la mesurer.
+
+Ce projet démontre qu'une mesure automatisée est techniquement faisable. On l'a prouvé avec un vrai projet, de vrais résultats, et un modèle de calcul basé sur des méthodologies scientifiques.
+
+Je terminerai avec cette citation de Peter Drucker : \og Ce qui ne se mesure pas ne peut pas s'améliorer. \fg{} C'est exactement la philosophie de GreenTrack.
+
+\vspace{0.5cm}
+\begin{center}
+\textbf{\Large Merci pour votre attention. Je suis disponible pour vos questions.}
+\end{center}
+
+\end{document}

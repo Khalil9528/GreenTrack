@@ -1,0 +1,341 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[top=2cm,bottom=2cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage{xcolor,listings,booktabs,tabularx,tikz,hyperref,fancyhdr,setspace,enumitem,amsmath}
+\usetikzlibrary{arrows,positioning,shapes.geometric}
+
+\definecolor{greentrack}{RGB}{34,139,34}
+\definecolor{bg}{rgb}{0.95,0.95,0.92}
+\definecolor{kw}{rgb}{0.58,0,0.82}
+\definecolor{cm}{rgb}{0,0.5,0}
+\definecolor{st}{rgb}{0.8,0,0}
+
+\lstset{basicstyle=\ttfamily\scriptsize,backgroundcolor=\color{bg},keywordstyle=\color{kw}\bfseries,commentstyle=\color{cm},stringstyle=\color{st},breaklines=true,frame=single,numbers=left,numberstyle=\tiny\color{gray},tabsize=2,showstringspaces=false}
+
+\hypersetup{colorlinks=true,linkcolor=greentrack,urlcolor=greentrack}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\textcolor{greentrack}{\textbf{GreenTrack -- Guide des Services}}}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\onehalfspacing
+
+\begin{document}
+
+\begin{titlepage}\centering
+\vspace*{2cm}
+{\Huge\bfseries\textcolor{greentrack}{GreenTrack}}\\[0.5cm]
+{\LARGE Guide des Services Backend}\\[2cm]
+{\large Les 4 fichiers au c\oe ur du projet}\\[1cm]
+\begin{tikzpicture}[box/.style={rectangle,draw,rounded corners,fill=greentrack!15,minimum width=3.5cm,minimum height=1cm,align=center,font=\small\bfseries},arr/.style={->,thick,greentrack}]
+\node[box](ps)at(0,0){PipelineService};
+\node[box](ds)at(5,0){DockerService};
+\node[box](gr)at(10,0){GitLabCIRunner};
+\node[box](cs)at(5,-2){CarbonCalculation\\Service};
+\draw[arr](ps)--(ds);
+\draw[arr](ds)--(gr);
+\draw[arr](ps)--(cs);
+\draw[arr](gr)to[bend right=20](cs);
+\end{tikzpicture}
+\vfill
+{\large ISIMA -- F2 Génie Logiciel}\\[0.3cm]
+{\large Khalil BENKHALI}
+\end{titlepage}
+
+\tableofcontents\newpage
+
+% ================================================================
+\section{Vue d'ensemble}
+% ================================================================
+
+Le backend de GreenTrack repose sur 4 services principaux dans le dossier \texttt{Services/}. Chacun a un rôle précis :
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\textbf{Fichier} & \textbf{Rôle} \\
+\midrule
+\texttt{PipelineService.cs} & Chef d'orchestre : clone le dépôt Git, détecte les pipelines, lance l'exécution, calcule le carbone, sauvegarde en base \\
+\texttt{DockerService.cs} & Pont vers Docker : parse le YAML, détecte l'image, délègue l'exécution au GitLabCIRunner \\
+\texttt{GitLabCIRunner.cs} & Moteur d'exécution : parse le YAML en détail, crée les conteneurs, collecte les métriques, gère les services et artifacts \\
+\texttt{CarbonCalculationService.cs} & Calculateur carbone : convertit les métriques CPU/RAM en kg de CO\textsubscript{2} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{center}
+\begin{tikzpicture}[node distance=1.2cm,box/.style={rectangle,draw,rounded corners,fill=greentrack!10,minimum width=4cm,minimum height=0.8cm,align=center,font=\small},arr/.style={->,thick}]
+\node[box,fill=yellow!20](ctrl){Controller reçoit URL Git};
+\node[box,below=of ctrl](ps){PipelineService.AddProjectFromGitAsync()};
+\node[box,below=of ps](ds){DockerService.RunRealPipelineAsync()};
+\node[box,below=of ds](gr){GitLabCIRunner.RunPipelineAsync()};
+\node[box,below left=1cm and -0.5cm of gr](job){Conteneur Docker par job};
+\node[box,below right=1cm and -0.5cm of gr](met){Collecte métriques CPU/RAM};
+\node[box,below=2.5cm of gr](cs){CarbonCalculationService};
+\node[box,below=of cs](db){Sauvegarde PostgreSQL};
+\draw[arr](ctrl)--(ps);
+\draw[arr](ps)--node[right,font=\scriptsize]{appelle}(ds);
+\draw[arr](ds)--node[right,font=\scriptsize]{délègue}(gr);
+\draw[arr](gr)--(job);
+\draw[arr](gr)--(met);
+\draw[arr](met)--(cs);
+\draw[arr](cs)--(db);
+\end{tikzpicture}
+\end{center}
+
+% ================================================================
+\section{PipelineService.cs -- Le chef d'orchestre}
+% ================================================================
+
+\subsection{Rôle}
+C'est le point d'entrée appelé par le contrôleur API quand un utilisateur soumet une URL Git. Il coordonne tout le processus de bout en bout.
+
+\subsection{Dépendances injectées}
+\begin{itemize}[nosep]
+\item \texttt{IDbContextFactory<GreenTrackContext>} -- crée des contextes Entity Framework thread-safe
+\item \texttt{PrometheusService} -- collecte de métriques système
+\item \texttt{DockerService} -- créé en interne, pilote Docker
+\item \texttt{CarbonCalculationService} -- créé en interne, calcule le CO\textsubscript{2}
+\end{itemize}
+
+\subsection{Méthode principale : AddProjectFromGitAsync(string gitUrl)}
+
+C'est la méthode appelée quand l'utilisateur soumet une URL. Elle fait 4 choses :
+
+\begin{enumerate}
+\item \textbf{Clonage} : clone le dépôt dans \texttt{ClonedProjects/} via \texttt{LibGit2Sharp}
+\item \textbf{Comparaison} : si le dépôt existait déjà localement, compare les fichiers pour détecter les changements (fichiers \texttt{.cs}, \texttt{.py}, \texttt{.yml}, etc.). Si rien n'a changé, la pipeline n'est pas relancée
+\item \textbf{Initialisation Docker} : appelle \texttt{\_docker.InitializeAsync()} pour vérifier la connexion
+\item \textbf{Exécution} : appelle \texttt{ExecutePipelinesAsync()}
+\end{enumerate}
+
+\subsection{Méthode : ExecutePipelinesAsync()}
+
+\begin{enumerate}
+\item Cherche ou crée le projet en base de données (par URL)
+\item Appelle \texttt{DetectPipelines()} pour trouver les fichiers CI
+\item Pour chaque pipeline trouvée, appelle \texttt{\_docker.RunRealPipelineAsync(path)}
+\item Récupère les métriques (durée, CPU, RAM) retournées par Docker
+\item Appelle \texttt{\_carbon.CalculateWithBreakdown()} pour calculer le CO\textsubscript{2}
+\item Crée un objet \texttt{Pipeline} et le sauvegarde en base via EF Core
+\end{enumerate}
+
+\subsection{Méthode : DetectPipelines()}
+
+Parcourt le dossier du projet et cherche les fichiers CI connus :
+\begin{itemize}[nosep]
+\item \texttt{.gitlab-ci.yml} / \texttt{.gitlab-ci.yaml}
+\item \texttt{.github/workflows/*.yml} (GitHub Actions)
+\item \texttt{.travis.yml}, \texttt{.circleci/config.yml}, \texttt{azure-pipelines.yml}
+\end{itemize}
+
+\subsection{Méthode : CompareRepositories()}
+
+Compare deux versions d'un dépôt fichier par fichier (en ignorant \texttt{.git/}). Utilise une comparaison binaire par blocs de 80 Ko. Ne déclenche la pipeline que si des fichiers source ont changé.
+
+% ================================================================
+\section{DockerService.cs -- Le pont vers Docker}
+% ================================================================
+
+\subsection{Rôle}
+Fait le lien entre PipelineService et le moteur d'exécution. Contient aussi le parser YAML simplifié et la détection automatique d'images.
+
+\subsection{Connexion Docker}
+
+Se connecte au daemon Docker via \texttt{Docker.DotNet} :
+\begin{lstlisting}[language={[Sharp]C}]
+var dockerHost = Environment.GetEnvironmentVariable("DOCKER_HOST")
+    ?? "unix:///var/run/docker.sock";
+_docker = new DockerClientConfiguration(new Uri(dockerHost)).CreateClient();
+\end{lstlisting}
+
+En production (conteneur), le socket Docker de l'hôte est monté dans le conteneur backend.
+
+\subsection{Méthode : RunRealPipelineAsync(string pipelinePath)}
+
+Méthode courte mais centrale : elle crée un \texttt{GitLabCIRunner} et lui délègue l'exécution complète :
+\begin{lstlisting}[language={[Sharp]C}]
+var runner = new GitLabCIRunner();
+return await runner.RunPipelineAsync(pipelinePath);
+\end{lstlisting}
+
+\subsection{Méthode : DetectImage()}
+
+Analyse les commandes du script pour deviner le langage si aucune image n'est spécifiée dans le YAML :
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lll}
+\toprule
+\textbf{Commande détectée} & \textbf{Langage} & \textbf{Image choisie} \\
+\midrule
+\texttt{g++}, \texttt{gcc}, \texttt{cmake} & C/C++ & \texttt{gcc:latest} \\
+\texttt{python}, \texttt{pip} & Python & \texttt{python:3.11-slim} \\
+\texttt{npm}, \texttt{yarn}, \texttt{pnpm} & Node.js & \texttt{node:20-alpine} \\
+\texttt{mvn}, \texttt{gradle} & Java & \texttt{maven:3.9-eclipse-temurin-21} \\
+\texttt{go build}, \texttt{go test} & Go & \texttt{golang:1.22-alpine} \\
+\texttt{cargo}, \texttt{rustc} & Rust & \texttt{rust:latest} \\
+\texttt{dotnet} & .NET & \texttt{mcr.microsoft.com/dotnet/sdk:8.0} \\
+\texttt{ruby}, \texttt{gem} & Ruby & \texttt{ruby:3.3-slim} \\
+\texttt{php}, \texttt{composer} & PHP & \texttt{php:8.3-cli} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Méthode : ParseGitlabCi() (legacy)}
+
+Parser YAML simplifié conservé pour compatibilité. Extrait les jobs en ignorant les clés réservées (\texttt{stages}, \texttt{image}, \texttt{variables}, \texttt{workflow}, etc.) et les templates (clés commençant par \texttt{.}).
+
+% ================================================================
+\section{GitLabCIRunner.cs -- Le moteur d'exécution}
+% ================================================================
+
+\subsection{Rôle}
+C'est le fichier le plus complexe. Il simule le comportement de GitLab CI : parsing complet du YAML, exécution par stages, gestion des services Docker, artifacts, variables, et collecte de métriques.
+
+\subsection{Modèles de données}
+
+Trois classes structurent les données :
+
+\begin{description}[nosep]
+\item[GitLabJob] -- Un job avec : nom, stage, image, services, before\_script, script, after\_script, variables, dependencies, artifacts, allow\_failure
+\item[GitLabPipeline] -- Le pipeline complet : stages, image par défaut, variables globales, before\_script global, dictionnaire de jobs
+\item[JobResult] -- Résultat d'un job : succès/échec, durée, CPU, RAM, logs
+\end{description}
+
+\subsection{Méthode : ParsePipeline(string yamlPath)}
+
+Parse le \texttt{.gitlab-ci.yml} complet avec YamlDotNet. Extrait :
+\begin{itemize}[nosep]
+\item Les \textbf{stages} (ordre d'exécution)
+\item L'\textbf{image par défaut} (globale)
+\item Les \textbf{variables globales}
+\item Le \textbf{before\_script global} (exécuté avant chaque job)
+\item Chaque \textbf{job} avec tous ses attributs (image, script, services, artifacts, when, allow\_failure...)
+\end{itemize}
+
+Les jobs manuels (\texttt{when: manual}) sont ignorés. Les clés réservées et les templates (\texttt{.template}) sont filtrés.
+
+\subsection{Méthode : RunPipelineAsync(string yamlPath)}
+
+Orchestre l'exécution complète :
+\begin{enumerate}
+\item Parse le YAML via \texttt{ParsePipeline()}
+\item Parcourt les stages dans l'ordre défini
+\item Pour chaque stage, exécute les jobs de ce stage séquentiellement
+\item Accumule les métriques (durée totale, CPU max, RAM max)
+\item Si un job échoue et \texttt{allow\_failure} est faux, arrête le pipeline
+\item Retourne \texttt{[durée, cpu, ram]} au PipelineService
+\end{enumerate}
+
+\subsection{Méthode : RunJobAsync() -- Le c\oe ur}
+
+C'est la méthode la plus importante. Pour chaque job :
+
+\begin{enumerate}
+\item \textbf{Réseau} : si le job a des services (ex: postgres, redis), crée un réseau Docker dédié
+\item \textbf{Services} : démarre les conteneurs de services sur ce réseau (ex: \texttt{postgres:15})
+\item \textbf{Artifacts} : copie les artifacts des jobs précédents (dépendances)
+\item \textbf{Script} : concatène before\_script + script + after\_script
+\item \textbf{Pull image} : télécharge l'image Docker du job
+\item \textbf{Variables d'environnement} : injecte les variables du job + variables CI standard :
+\begin{lstlisting}[language={[Sharp]C}]
+envVars.Add("CI=true");
+envVars.Add("GITLAB_CI=true");
+envVars.Add("DEBIAN_FRONTEND=noninteractive");
+envVars.Add($"CI_PROJECT_DIR={ciWorkDir}");
+envVars.Add($"CI_PROJECT_NAME={projectName}");
+envVars.Add("CI_COMMIT_BRANCH=main");
+\end{lstlisting}
+\item \textbf{Conteneur} : crée et démarre le conteneur avec :
+\begin{itemize}[nosep]
+\item L'image du job
+\item Le script en \texttt{sh -c "cmd1 \&\& cmd2 \&\& ..."}
+\item Le volume monté (sources du projet)
+\item Limite mémoire : 4 Go (swap 8 Go)
+\end{itemize}
+\item \textbf{Métriques} : lance une tâche parallèle qui attend 1.5s puis collecte un snapshot CPU/RAM via \texttt{Docker Stats API}
+\item \textbf{Attente} : attend la fin du conteneur via \texttt{WaitContainerAsync()}
+\item \textbf{Logs} : récupère stdout/stderr du conteneur
+\item \textbf{Cleanup} : supprime le conteneur, les services et le réseau
+\end{enumerate}
+
+Le succès est déterminé par le code de sortie : \texttt{StatusCode == 0}.
+
+\subsection{Docker-in-Docker}
+
+Quand le backend tourne dans un conteneur (\texttt{/.dockerenv} existe), les chemins changent :
+\begin{itemize}[nosep]
+\item Le bind mount utilise un \textbf{volume nommé} (\texttt{greentrack\_greentrack-projects}) au lieu d'un chemin local
+\item Le \texttt{WorkingDir} pointe vers \texttt{/projects/nom-du-projet}
+\end{itemize}
+
+% ================================================================
+\section{CarbonCalculationService.cs -- Le calculateur}
+% ================================================================
+
+\subsection{Rôle}
+Convertit les métriques brutes (CPU cores, RAM bytes, durée) en kilogrammes de CO\textsubscript{2} émis.
+
+\subsection{Constantes du modèle}
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{lrX}
+\toprule
+\textbf{Constante} & \textbf{Valeur} & \textbf{Signification} \\
+\midrule
+CPU\_TDP\_WATTS & 180 W & Puissance max d'un CPU serveur \\
+CPU\_MIN\_WATTS & 10 W & Puissance CPU au repos \\
+MEMORY\_POWER\_PER\_GB & 0.375 W & Consommation DDR4 par Go \\
+PUE & 1.58 & Efficacité datacenter (moyenne mondiale) \\
+PUE\_CLOUD & 1.2 & Efficacité cloud (AWS/Azure/GCP) \\
+CARBON\_INTENSITY\_US & 0.417 & kg CO\textsubscript{2}/kWh (mix US) \\
+CARBON\_INTENSITY\_EU & 0.276 & kg CO\textsubscript{2}/kWh (mix EU) \\
+EMBODIED\_CARBON & 1000 kg & CO\textsubscript{2} fabrication serveur \\
+SERVER\_LIFESPAN & 35040 h & Durée de vie (4 ans) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Méthode : CalculateWithBreakdown()}
+
+Algorithme en 7 étapes :
+
+\begin{enumerate}
+\item \textbf{CPU} : interpolation linéaire entre idle et TDP\\
+$P_{CPU} = (10 + u \times 170) \times \max(cores, 1)$ \quad où $u = \min(cores, 1)$
+\item \textbf{RAM} : $P_{RAM} = \text{Go} \times 0.375$
+\item \textbf{Stockage} : $P_{disk} = 0.8$ W (20\% actif, 80\% idle)
+\item \textbf{Réseau} : $P_{net} = 0.006$ W (100 Mbps estimé)
+\item \textbf{Total avec PUE} : $P_{total} = (P_{CPU} + P_{RAM} + P_{disk} + P_{net}) \times PUE$
+\item \textbf{Carbone opérationnel} : $C_{op} = \frac{P_{total} \times t_h}{1000} \times I_{carbone}$
+\item \textbf{Carbone embarqué} : $C_{emb} = \frac{1000}{35040} \times t_h$
+\end{enumerate}
+
+Retourne un objet \texttt{CarbonBreakdown} avec tous les détails : watts par composant, énergie, carbone opérationnel, embarqué et total.
+
+\subsection{Classe CarbonBreakdown}
+
+Structure de retour contenant 13 champs : \texttt{CpuWatts}, \texttt{MemoryWatts}, \texttt{StorageWatts}, \texttt{NetworkWatts}, \texttt{TotalWatts}, \texttt{PUE}, \texttt{TotalWattsWithPUE}, \texttt{EnergyKwh}, \texttt{CarbonIntensity}, \texttt{OperationalCarbonKg}, \texttt{EmbodiedCarbonKg}, \texttt{TotalCarbonKg}, \texttt{Region}. Inclut un \texttt{ToString()} formaté pour le debug.
+
+% ================================================================
+\section{Synthèse : flux d'un appel complet}
+% ================================================================
+
+Quand l'utilisateur soumet \texttt{https://gitlab.com/.../go-micro.git} :
+
+\begin{enumerate}
+\item \textbf{Controller} $\rightarrow$ appelle \texttt{PipelineService.AddProjectFromGitAsync(url)}
+\item \textbf{PipelineService} $\rightarrow$ clone avec LibGit2Sharp dans \texttt{ClonedProjects/go-micro}
+\item \textbf{PipelineService} $\rightarrow$ \texttt{DetectPipelines()} trouve \texttt{.gitlab-ci.yml}
+\item \textbf{PipelineService} $\rightarrow$ appelle \texttt{DockerService.RunRealPipelineAsync(path)}
+\item \textbf{DockerService} $\rightarrow$ crée un \texttt{GitLabCIRunner} et appelle \texttt{RunPipelineAsync()}
+\item \textbf{GitLabCIRunner} $\rightarrow$ parse le YAML : 3 stages, 4 jobs, image \texttt{golang:latest}
+\item \textbf{GitLabCIRunner} $\rightarrow$ pour chaque job : crée un conteneur, exécute le script, collecte CPU/RAM
+\item \textbf{GitLabCIRunner} $\rightarrow$ retourne \texttt{[9.80 min, 0.43 cores, 71.15 MB]}
+\item \textbf{PipelineService} $\rightarrow$ appelle \texttt{CarbonCalculationService.CalculateWithBreakdown()}
+\item \textbf{CarbonCalculationService} $\rightarrow$ retourne 11.56 g CO\textsubscript{2} (6.90g op + 4.66g embarqué)
+\item \textbf{PipelineService} $\rightarrow$ sauvegarde le résultat en base PostgreSQL
+\end{enumerate}
+
+\end{document}

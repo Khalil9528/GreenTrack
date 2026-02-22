@@ -1,0 +1,114 @@
+\begin{theindex}
+
+  \item .NET 8, \hyperpage{9}
+
+  \indexspace
+
+  \item API REST, \hyperpage{9}
+  \item architecture, \hyperpage{9}
+  \item ASP.NET Core, \hyperpage{9}
+
+  \indexspace
+
+  \item bibliographie, \hyperpage{17}
+
+  \indexspace
+
+  \item calcul empreinte carbone, \hyperpage{10}
+  \item carbone embarqué, \hyperpage{10}
+  \item CI/CD, \hyperpage{6}, \hyperpage{8}, \hyperpage{15}
+  \item Cloud Carbon Footprint, \hyperpage{8}
+  \item CO2, \hyperpage{7}
+  \item CodeCarbon, \hyperpage{9}
+  \item conclusion, \hyperpage{15}
+  \item conteneur, \hyperpage{10}
+  \item conteneurisation, \hyperpage{6}
+
+  \indexspace
+
+  \item datacenter, \hyperpage{8}
+  \item DevOps, \hyperpage{6}
+  \item Docker, \hyperpage{6}, \hyperpage{9}, \hyperpage{15}
+  \item Docker Compose, \hyperpage{9}
+
+  \indexspace
+
+  \item empreinte carbone, \hyperpage{6}, \hyperpage{15}
+  \item Entity Framework Core, \hyperpage{9}
+
+  \indexspace
+
+  \item gaz à effet de serre, \hyperpage{6}
+  \item GES, \hyperpage{8}
+  \item Git, \hyperpage{6}
+  \item GitHub Actions, \hyperpage{15}
+  \item GitLab CI, \hyperpage{7}
+  \item Go, \hyperpage{11}
+  \item go-micro, \hyperpage{11}
+  \item Grafana, \hyperpage{9}, \hyperpage{15}
+  \item Green IT, \hyperpage{6}, \hyperpage{8}
+  \item Green Metrics Tool, \hyperpage{9}
+  \item GreenTrack, \hyperpage{6}
+
+  \indexspace
+
+  \item image Docker, \hyperpage{10}
+  \item implémentation, \hyperpage{10}
+  \item introduction, \hyperpage{6}
+
+  \indexspace
+
+  \item Java, \hyperpage{11}
+
+  \indexspace
+
+  \item LibGit2Sharp, \hyperpage{10}
+  \item limitations, \hyperpage{14}
+
+  \indexspace
+
+  \item modèle de calcul, \hyperpage{8}
+
+  \indexspace
+
+  \item Next.js, \hyperpage{9}
+  \item Node.js, \hyperpage{11}
+
+  \indexspace
+
+  \item OpenTelemetry, \hyperpage{11}
+
+  \indexspace
+
+  \item PHP, \hyperpage{11}
+  \item pipeline, \hyperpage{6}
+  \item PostgreSQL, \hyperpage{9}
+  \item Prometheus, \hyperpage{9}, \hyperpage{15}
+  \item PUE, \hyperpage{8}
+  \item Python, \hyperpage{11}
+
+  \indexspace
+
+  \item React, \hyperpage{9}
+  \item Ruby, \hyperpage{11}
+  \item Rust, \hyperpage{11}
+  \item résultats, \hyperpage{11}
+
+  \indexspace
+
+  \item TDP, \hyperpage{8}
+
+  \indexspace
+
+  \item X-Ray, \hyperpage{11}, \hyperpage{15}
+
+  \indexspace
+
+  \item YAML, \hyperpage{10}
+  \item YamlDotNet, \hyperpage{10}
+
+  \indexspace
+
+  \item état de l'art, \hyperpage{8}
+
+\end{theindex}

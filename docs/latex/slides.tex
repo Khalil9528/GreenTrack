@@ -1,0 +1,511 @@
+\documentclass[12pt,aspectratio=169]{beamer}
+
+% Thème et couleurs
+\usetheme{Madrid}
+\usecolortheme{default}
+\definecolor{greentrack}{RGB}{34,139,34}
+\definecolor{darkgreen}{RGB}{0,100,0}
+\setbeamercolor{palette primary}{bg=greentrack,fg=white}
+\setbeamercolor{palette secondary}{bg=darkgreen,fg=white}
+\setbeamercolor{palette tertiary}{bg=darkgreen,fg=white}
+\setbeamercolor{structure}{fg=greentrack}
+\setbeamercolor{title}{fg=white,bg=greentrack}
+\setbeamercolor{frametitle}{fg=white,bg=greentrack}
+\setbeamercolor{block title}{bg=greentrack,fg=white}
+\setbeamercolor{item}{fg=greentrack}
+
+% Encodage et langue
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+
+% Tableaux
+\usepackage{booktabs}
+\usepackage{tabularx}
+
+% Graphiques
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% Maths
+\usepackage{amsmath}
+
+% Symboles
+\newcommand{\cmark}{\textcolor{green!70!black}{\checkmark}}
+\newcommand{\xmark}{\textcolor{red}{$\times$}}
+
+% Numérotation des slides
+\setbeamertemplate{footline}{
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}Khalil BENKHALI -- Taha AIT AHMED OUAAL
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}GreenTrack
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertframenumber{} / \inserttotalframenumber\hspace*{2ex}
+    \end{beamercolorbox}}%
+  \vskip0pt%
+}
+
+% Pas de navigation
+\setbeamertemplate{navigation symbols}{}
+
+% Infos
+\title[GreenTrack]{\textbf{GreenTrack}}
+\subtitle{Plateforme de Mesure de l'Empreinte Carbone des Pipelines CI/CD}
+\author[K. Benkhali \& T. Ait Ahmed Ouaal]{Khalil BENKHALI \textit{(Backend)} \\ Taha AIT AHMED OUAAL \textit{(Frontend)}}
+\institute[ISIMA]{ISIMA -- Institut Supérieur d'Informatique,\\de Modélisation et de leurs Applications\\[0.3cm]Filière F2 -- Génie Logiciel et Systèmes Informatiques\\[0.3cm]\small Encadrants : Loic YON, Aurelie AUBERT}
+\date{Année universitaire 2025--2026}
+
+\begin{document}
+
+% ============================================================
+% SLIDE 1 : Page de titre
+% ============================================================
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+% ============================================================
+% SLIDE 2 : Contexte et motivation
+% ============================================================
+\begin{frame}{Contexte et motivation}
+
+\begin{block}{Le numérique pollue}
+\begin{itemize}
+    \item Le secteur numérique : \textbf{3,7\%} des émissions mondiales de GES
+    \item Croissance de \textbf{+9\% par an} (Shift Project, 2019)
+    \item Les datacenters : 19\% de l'empreinte numérique
+\end{itemize}
+\end{block}
+
+\vspace{0.3cm}
+
+\begin{block}{Les pipelines CI/CD : un angle mort}
+\begin{itemize}
+    \item Exécutés à \textbf{chaque commit}, sur chaque projet, toute l'année
+    \item Aucune visibilité sur leur impact carbone
+    \item Question : \textit{combien de CO\textsubscript{2} émet un pipeline de build ?}
+\end{itemize}
+\end{block}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 3 : Sommaire
+% ============================================================
+\begin{frame}{Sommaire}
+
+\tableofcontents[hideallsubsections]
+
+\begin{enumerate}
+    \item Problématique et objectifs
+    \item État de l'art
+    \item Modèle de calcul
+    \item Architecture technique
+    \item Fonctionnement et implémentation
+    \item Résultats -- Test sur go-micro
+    \item Difficultés rencontrées
+    \item Limitations
+    \item Bilan et perspectives
+\end{enumerate}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 4 : Problématique et objectifs
+% ============================================================
+\begin{frame}{Problématique et objectifs}
+
+\begin{block}{Problématique}
+\textit{Comment mesurer de manière automatisée l'empreinte carbone des pipelines CI/CD pour permettre aux développeurs d'optimiser leurs processus ?}
+\end{block}
+
+\vspace{0.3cm}
+
+\begin{block}{Objectifs}
+\begin{enumerate}
+    \item Cloner automatiquement un dépôt Git public
+    \item Détecter les fichiers de pipeline (GitLab CI)
+    \item Exécuter chaque job dans un conteneur Docker isolé
+    \item Collecter les métriques CPU et mémoire
+    \item Calculer les émissions CO\textsubscript{2} (modèles scientifiques)
+    \item Visualiser les résultats via une interface web
+\end{enumerate}
+\end{block}
+
+\vspace{0.2cm}
+\centering\small\textit{L'utilisateur ne fournit qu'une URL. Tout le reste est automatisé.}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 5 : État de l'art
+% ============================================================
+\begin{frame}{État de l'art -- Outils existants}
+
+\begin{table}
+    \centering
+    \small
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Critère} & \textbf{CCF} & \textbf{CodeCarbon} & \textbf{GMT} & \textbf{GreenTrack} \\
+        \midrule
+        Analyse CI/CD & \xmark & \xmark & Partiel & \cmark \\
+        Multi-langages & \cmark & \xmark & \cmark & \cmark \\
+        Clonage auto Git & \xmark & \xmark & \xmark & \cmark \\
+        Exécution isolée & \xmark & \xmark & \cmark & \cmark \\
+        Interface web & \cmark & \xmark & \cmark & \cmark \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\vspace{0.3cm}
+
+\begin{alertblock}{Positionnement}
+Aucun outil existant ne couvre le besoin de bout en bout :\\clonage automatique + détection de pipeline + exécution isolée + calcul carbone.
+\end{alertblock}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 6 : Modèle de calcul
+% ============================================================
+\begin{frame}{Modèle de calcul d'empreinte carbone}
+
+\begin{block}{Méthodologies : Cloud Carbon Footprint + Teads Engineering}
+\[
+    CO_2 = \underbrace{E_{kWh} \times I_{carbone} \times PUE}_{\text{Carbone opérationnel}} + \underbrace{\frac{C_{fabrication}}{T_{vie}} \times t}_{\text{Carbone embarqué}}
+\]
+\end{block}
+
+\vspace{0.2cm}
+
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textbf{Carbone opérationnel}
+\begin{itemize}
+    \item CPU : interpolation idle (10W) $\rightarrow$ TDP (180W)
+    \item RAM : 0.375 W/GB (DDR4)
+    \item PUE cloud : 1.2
+    \item Intensité carbone : 0.417 kg/kWh
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{Carbone embarqué}
+\begin{itemize}
+    \item Fabrication serveur : $\sim$1000 kg CO\textsubscript{2}
+    \item Durée de vie : 4 ans
+    \item Amorti au prorata du temps
+    \item Jusqu'à \textbf{40\%} de l'empreinte totale
+\end{itemize}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 7 : Architecture technique
+% ============================================================
+\begin{frame}{Architecture technique}
+
+\begin{center}
+\begin{tikzpicture}[
+    layer/.style={rectangle, draw, minimum width=10cm, minimum height=0.9cm, align=center, font=\small},
+]
+    \node[layer, fill=green!20] (presentation) at (0,3.2) {\textbf{Présentation} -- Next.js / React \textit{(Taha)}};
+    \node[layer, fill=yellow!20] (api) at (0,2) {\textbf{API} -- ASP.NET Core .NET 8 \textit{(Khalil)}};
+    \node[layer, fill=orange!20] (services) at (0,0.8) {\textbf{Services} -- PipelineService, DockerService, CarbonService};
+    \node[layer, fill=red!15] (data) at (0,-0.4) {\textbf{Données} -- Entity Framework Core / PostgreSQL};
+    \node[layer, fill=purple!15] (infra) at (0,-1.6) {\textbf{Infrastructure} -- Docker, Prometheus, Grafana, X-Ray};
+    
+    \draw[->, thick] (presentation) -- (api);
+    \draw[->, thick] (api) -- (services);
+    \draw[->, thick] (services) -- (data);
+    \draw[->, thick] (services) -- (infra);
+\end{tikzpicture}
+\end{center}
+
+\vspace{0.1cm}
+\centering\small \textbf{8 conteneurs} orchestrés via Docker Compose sur un réseau dédié
+
+\end{frame}
+
+% ============================================================
+% SLIDE 8 : Fonctionnement
+% ============================================================
+\begin{frame}{Fonctionnement -- Processus d'analyse}
+
+\begin{center}
+\begin{tikzpicture}[
+    stepbox/.style={rectangle, draw, rounded corners, fill=greentrack!15, minimum width=2.2cm, minimum height=0.8cm, align=center, font=\small},
+    arrow/.style={->, thick, greentrack}
+]
+    \node[stepbox] (s1) at (0,0) {1. URL Git};
+    \node[stepbox] (s2) at (3,0) {2. Clonage\\+ détection};
+    \node[stepbox] (s3) at (6,0) {3. Parsing\\YAML};
+    \node[stepbox] (s4) at (9,0) {4. Exécution\\Docker};
+    \node[stepbox] (s5) at (12,0) {5. Calcul\\CO\textsubscript{2}};
+    
+    \draw[arrow] (s1) -- (s2);
+    \draw[arrow] (s2) -- (s3);
+    \draw[arrow] (s3) -- (s4);
+    \draw[arrow] (s4) -- (s5);
+\end{tikzpicture}
+\end{center}
+
+\vspace{0.3cm}
+
+\begin{columns}[T]
+\begin{column}{0.55\textwidth}
+\textbf{Détection automatique d'images}
+\begin{itemize}
+    \item \texttt{npm/yarn} $\rightarrow$ \texttt{node:20-alpine}
+    \item \texttt{dotnet} $\rightarrow$ \texttt{dotnet/sdk:8.0}
+    \item \texttt{go build} $\rightarrow$ \texttt{golang:1.22-alpine}
+    \item \texttt{pip/python} $\rightarrow$ \texttt{python:3.11-slim}
+    \item \texttt{mvn/gradle} $\rightarrow$ \texttt{maven:3.9}
+\end{itemize}
+\end{column}
+\begin{column}{0.4\textwidth}
+\textbf{9 langages supportés}\\[0.2cm]
+C/C++, Python, Node.js, Java, Go, Rust, .NET/C\#, Ruby, PHP\\[0.3cm]
+\small Chaque job s'exécute dans un \textbf{conteneur isolé} avec collecte de métriques CPU/RAM
+\end{column}
+\end{columns}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 9 : Résultats go-micro
+% ============================================================
+\begin{frame}{Résultats -- Test sur go-micro}
+
+\small
+Projet testé : \texttt{gitlab.com/gitlab-org/project-templates/go-micro}\\
+Pipeline GitLab CI : 4 jobs, 3 stages, image \texttt{golang:latest}
+
+\vspace{0.3cm}
+
+\begin{table}
+    \centering
+    \small
+    \begin{tabular}{lccccc}
+        \toprule
+        \textbf{Job} & \textbf{Durée (min)} & \textbf{CPU (cores)} & \textbf{RAM (MB)} & \textbf{Statut} \\
+        \midrule
+        format & 3.13 & 0.39 & 54.50 & \cmark \\
+        test & 2.85 & 0.42 & 67.86 & \cmark \\
+        compile & 3.52 & 0.35 & 51.05 & \xmark \\
+        deploy & 0.31 & 0.43 & 51.50 & \cmark \\
+        \midrule
+        \textbf{Total} & \textbf{9.80} & \textbf{0.43} & \textbf{71.15} & \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\vspace{0.2cm}
+
+\begin{block}{Empreinte carbone totale : \textbf{11.56 g CO\textsubscript{2}}}
+\begin{itemize}
+    \item Carbone opérationnel : 6.90 g (60\%) \quad -- \quad Carbone embarqué : 4.66 g (40\%)
+    \item Énergie consommée : 0.0165 kWh \quad -- \quad Puissance CPU : 83.55 W
+\end{itemize}
+\end{block}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 10 : Visualisation
+% ============================================================
+\begin{frame}{Résultats -- Visualisation}
+
+\begin{columns}[T]
+\begin{column}{0.55\textwidth}
+\begin{tikzpicture}
+    \begin{axis}[
+        ybar,
+        width=7.5cm,
+        height=5.5cm,
+        ylabel={Durée (min)},
+        symbolic x coords={format, test, compile, deploy},
+        xtick=data,
+        nodes near coords,
+        nodes near coords align={vertical},
+        ymin=0,
+        ymax=5,
+        bar width=0.8cm,
+        fill=greentrack!70,
+        font=\small
+    ]
+        \addplot coordinates {(format, 3.13) (test, 2.85) (compile, 3.52) (deploy, 0.31)};
+    \end{axis}
+\end{tikzpicture}
+\end{column}
+\begin{column}{0.42\textwidth}
+\textbf{Observations}
+\begin{itemize}
+    \item Jobs format et test : $\sim$3 min chacun à cause du \texttt{go mod download} répété
+    \item Job deploy : négligeable (simple echo)
+    \item 11.56 g $\times$ 50 commits/jour = \textbf{211 kg CO\textsubscript{2}/an} pour un seul projet
+\end{itemize}
+
+\vspace{0.3cm}
+\small Résultats stockés en base pour suivi temporel
+\end{column}
+\end{columns}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 11 : Difficultés rencontrées
+% ============================================================
+\begin{frame}{Difficultés rencontrées et solutions}
+
+\begin{block}{1. Bug \texttt{\$CI\_PROJECT\_DIR}}
+\begin{itemize}
+    \item Le job \texttt{compile} échouait : variable non injectée dans les conteneurs
+    \item \textbf{Solution} : injection des variables CI standard de GitLab + \texttt{DEBIAN\_FRONTEND=noninteractive}
+\end{itemize}
+\end{block}
+
+\vspace{0.2cm}
+
+\begin{block}{2. Docker-in-Docker}
+\begin{itemize}
+    \item Le backend (conteneur) doit créer d'autres conteneurs pour les jobs
+    \item \textbf{Solution} : montage du socket Docker + volume partagé pour les sources
+\end{itemize}
+\end{block}
+
+\vspace{0.2cm}
+
+\begin{block}{3. Précision des métriques}
+\begin{itemize}
+    \item Docker Stats : snapshots ponctuels, pas de moyenne continue
+    \item \textbf{Piste} : collecte périodique pendant toute la durée du job
+\end{itemize}
+\end{block}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 12 : Limitations
+% ============================================================
+\begin{frame}{Limitations}
+
+\begin{itemize}
+    \setlength\itemsep{0.5cm}
+    \item \textbf{Format de pipeline} : seul GitLab CI est supporté\\
+    {\small GitHub Actions et Azure Pipelines ne sont pas reconnus}
+    
+    \item \textbf{Exécution séquentielle} : les jobs sont lancés un par un\\
+    {\small En réalité, les jobs d'un même stage s'exécutent en parallèle}
+    
+    \item \textbf{Dépôts privés} : pas de mécanisme d'authentification
+    
+    \item \textbf{Coefficients génériques} : TDP, intensité carbone et PUE sont des moyennes\\
+    {\small Le matériel réel et le mix énergétique local peuvent différer}
+    
+    \item \textbf{Métriques ponctuelles} : snapshots Docker Stats, pas de moyenne pondérée
+\end{itemize}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 13 : Bilan et compétences
+% ============================================================
+\begin{frame}{Bilan et compétences acquises}
+
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{block}{Objectifs atteints}
+\begin{itemize}
+    \item Automatisation de bout en bout\\(URL Git $\rightarrow$ rapport CO\textsubscript{2})
+    \item 9 langages supportés
+    \item Exécution isolée par job
+    \item Calcul scientifique (CCF/Teads)
+    \item Interface web fonctionnelle
+    \item Monitoring et traçabilité
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{block}{Compétences acquises}
+\begin{itemize}
+    \item Architecture distribuée
+    \item API Docker.DotNet
+    \item Modèles d'empreinte carbone
+    \item Stack d'observabilité\\(Prometheus, Grafana, X-Ray)
+    \item Travail en binôme\\backend / frontend
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 14 : Perspectives
+% ============================================================
+\begin{frame}{Perspectives}
+
+\begin{block}{Court terme}
+\begin{itemize}
+    \item Support de GitHub Actions
+    \item Authentification pour dépôts privés
+    \item Exécution parallèle des jobs
+\end{itemize}
+\end{block}
+
+\begin{block}{Moyen terme}
+\begin{itemize}
+    \item Recommandations d'optimisation automatiques
+    \item Comparaison d'empreinte entre branches
+    \item Alertes sur dépassement de seuil
+\end{itemize}
+\end{block}
+
+\begin{block}{Long terme}
+\begin{itemize}
+    \item Prédiction d'empreinte par machine learning
+    \item Plugin natif GitLab / GitHub
+    \item Contribution à la standardisation
+\end{itemize}
+\end{block}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 15 : Conclusion
+% ============================================================
+\begin{frame}{Conclusion}
+
+\begin{center}
+
+\vspace{0.5cm}
+
+{\Large GreenTrack rend \textbf{visible} et \textbf{mesurable}\\l'impact carbone des pipelines CI/CD.}
+
+\vspace{0.8cm}
+
+Le projet démontre qu'une mesure automatisée\\est \textbf{techniquement faisable}.
+
+\vspace{1cm}
+
+{\large\textit{``Ce qui ne se mesure pas ne peut pas s'améliorer.''}}\\[0.2cm]
+{\small --- Peter Drucker}
+
+\vspace{1cm}
+
+{\Large \textbf{Merci -- Questions ?}}
+
+\end{center}
+
+\end{frame}
+
+\end{document}

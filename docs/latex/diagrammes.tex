@@ -1,0 +1,285 @@
+\documentclass[11pt,a4paper,landscape]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[top=0.6cm,bottom=0.6cm,left=0.6cm,right=0.6cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{tikz,amssymb}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\definecolor{gt}{RGB}{34,139,34}
+\definecolor{modcol}{RGB}{200,225,255}
+\definecolor{srvcol}{RGB}{255,235,200}
+\definecolor{ctrlcol}{RGB}{210,255,210}
+\definecolor{datacol}{RGB}{255,210,210}
+\definecolor{runcol}{RGB}{230,220,255}
+\definecolor{lifeline}{RGB}{180,210,255}
+
+\pagestyle{empty}
+
+\begin{document}
+
+% ================================================================
+% PAGE 1 : DIAGRAMME DE CLASSES (1 seule page)
+% ================================================================
+\vspace*{-0.5cm}
+\begin{center}
+\scalebox{0.72}{%
+\begin{tikzpicture}[
+  dep/.style={-{Latex[length=2mm]}, thick, dashed},
+  comp/.style={-{Diamond[length=2.5mm,fill=black]}, thick},
+]
+
+\node[font=\LARGE\bfseries, text=gt] at (2.5,2) {Diagramme de classes UML -- GreenTrack};
+
+% === MODELS ===
+\node[inner sep=0pt] (proj) at (0,0) {
+\begin{tabular}{|l|}\hline
+\rowcolor{modcol}\footnotesize\textbf{Project}\\\hline
+\tiny\ttfamily Id : int\\
+\tiny\ttfamily Name : string\\
+\tiny\ttfamily Url : string\\
+\tiny\ttfamily CreatedAt : DateTime\\
+\tiny\ttfamily Pipelines : ICollection\\\hline
+\end{tabular}};
+
+\node[inner sep=0pt] (pip) at (5,0) {
+\begin{tabular}{|l|}\hline
+\rowcolor{modcol}\footnotesize\textbf{Pipeline}\\\hline
+\tiny\ttfamily Id : int\\
+\tiny\ttfamily Name : string\\
+\tiny\ttfamily RunDate : DateTime\\
+\tiny\ttfamily DurationMinutes : double\\
+\tiny\ttfamily CpuUsage : double\\
+\tiny\ttfamily MemoryUsage : double\\
+\tiny\ttfamily CarbonKg : double\\
+\tiny\ttfamily ProjectId : int\\\hline
+\end{tabular}};
+
+% === CONTEXT ===
+\node[inner sep=0pt] (ctx) at (2.5,-3.5) {
+\begin{tabular}{|l|}\hline
+\rowcolor{datacol}\footnotesize\textbf{GreenTrackContext}\\\hline
+\tiny\ttfamily Projects : DbSet\\
+\tiny\ttfamily Pipelines : DbSet\\\hline
+\tiny\ttfamily OnConfiguring()\\
+\tiny\ttfamily OnModelCreating()\\\hline
+\end{tabular}};
+
+% === CONTROLLERS ===
+\node[inner sep=0pt] (pc) at (-2,-6.5) {
+\begin{tabular}{|l|}\hline
+\rowcolor{ctrlcol}\footnotesize\textbf{ProjectsController}\\\hline
+\tiny\ttfamily GetProjects()\\
+\tiny\ttfamily CreateProject()\\\hline
+\end{tabular}};
+
+\node[inner sep=0pt] (plc) at (2.5,-6.5) {
+\begin{tabular}{|l|}\hline
+\rowcolor{ctrlcol}\footnotesize\textbf{PipelineController}\\\hline
+\tiny\ttfamily AddFromGit(url)\\
+\tiny\ttfamily GetPipelines()\\
+\tiny\ttfamily GetHistory(id)\\\hline
+\end{tabular}};
+
+\node[inner sep=0pt] (mc) at (7,-6.5) {
+\begin{tabular}{|l|}\hline
+\rowcolor{ctrlcol}\footnotesize\textbf{MetricsController}\\\hline
+\tiny\ttfamily TestMetrics()\\\hline
+\end{tabular}};
+
+% === SERVICES ===
+\node[inner sep=0pt] (ps) at (2.5,-14) {
+\begin{tabular}{|l|}\hline
+\rowcolor{srvcol}\footnotesize\textbf{PipelineService}\\\hline
+\tiny\ttfamily docker : DockerService\\
+\tiny\ttfamily carbon : CarbonCalcSvc\\
+\tiny\ttfamily prom : PrometheusService\\\hline
+\tiny\ttfamily AddProjectFromGitAsync()\\
+\tiny\ttfamily ExecutePipelinesAsync()\\
+\tiny\ttfamily DetectPipelines()\\
+\tiny\ttfamily CompareRepositories()\\\hline
+\end{tabular}};
+
+\node[inner sep=0pt] (cs) at (-3,-14) {
+\begin{tabular}{|l|}\hline
+\rowcolor{srvcol}\footnotesize\textbf{CarbonCalculationService}\\\hline
+\tiny\ttfamily TDP=180W, PUE=1.2\\
+\tiny\ttfamily INTENSITY=0.417\\\hline
+\tiny\ttfamily CalculateEmissions()\\
+\tiny\ttfamily CalculateWithBreakdown()\\\hline
+\end{tabular}};
+
+\node[inner sep=0pt] (ds) at (2.5,-14) {
+\begin{tabular}{|l|}\hline
+\rowcolor{srvcol}\footnotesize\textbf{DockerService}\\\hline
+\tiny\ttfamily docker : DockerClient\\\hline
+\tiny\ttfamily InitializeAsync()\\
+\tiny\ttfamily RunRealPipelineAsync()\\
+\tiny\ttfamily DetectImage(script)\\\hline
+\end{tabular}};
+
+\node[inner sep=0pt] (prom) at (8,-10) {
+\begin{tabular}{|l|}\hline
+\rowcolor{srvcol}\footnotesize\textbf{PrometheusService}\\\hline
+\tiny\ttfamily http : HttpClient\\\hline
+\tiny\ttfamily QueryCpuCoresAsync()\\
+\tiny\ttfamily QueryMemoryBytesAsync()\\\hline
+\end{tabular}};
+
+% === RUNNER ===
+\node[inner sep=0pt] (gr) at (2.5,-17.5) {
+\begin{tabular}{|l|}\hline
+\rowcolor{runcol}\footnotesize\textbf{GitLabCIRunner}\\\hline
+\tiny\ttfamily docker : DockerClient\\
+\tiny\ttfamily isInDocker : bool\\\hline
+\tiny\ttfamily ParsePipeline()\\
+\tiny\ttfamily RunPipelineAsync()\\
+\tiny\ttfamily RunJobAsync()\\\hline
+\end{tabular}};
+
+\node[inner sep=0pt] (gp) at (-3,-17.5) {
+\begin{tabular}{|l|}\hline
+\rowcolor{runcol}\footnotesize\textbf{GitLabPipeline}\\\hline
+\tiny\ttfamily Stages : List\\
+\tiny\ttfamily DefaultImage : string\\
+\tiny\ttfamily Jobs : Dictionary\\\hline
+\end{tabular}};
+
+\node[inner sep=0pt] (gj) at (8,-17.5) {
+\begin{tabular}{|l|}\hline
+\rowcolor{runcol}\footnotesize\textbf{GitLabJob}\\\hline
+\tiny\ttfamily Name, Stage, Image\\
+\tiny\ttfamily Script, Services : List\\
+\tiny\ttfamily AllowFailure : bool\\\hline
+\end{tabular}};
+
+\node[inner sep=0pt] (jr) at (8,-20.5) {
+\begin{tabular}{|l|}\hline
+\rowcolor{runcol}\footnotesize\textbf{JobResult}\\\hline
+\tiny\ttfamily Success : bool\\
+\tiny\ttfamily Duration, CpuCores\\
+\tiny\ttfamily MemoryMB, Logs\\\hline
+\end{tabular}};
+
+\node[inner sep=0pt] (cb) at (-3,-20.5) {
+\begin{tabular}{|l|}\hline
+\rowcolor{datacol}\footnotesize\textbf{CarbonBreakdown}\\\hline
+\tiny\ttfamily CpuWatts, MemWatts\\
+\tiny\ttfamily EnergyKwh, OpCarbonKg\\
+\tiny\ttfamily EmbodiedKg, TotalKg\\\hline
+\end{tabular}};
+
+% === RELATIONS ===
+\draw[comp] (proj.east) -- node[above,font=\tiny]{1} node[below,font=\tiny,near end]{*} (pip.west);
+\draw[dep] (ctx) -- (proj);
+\draw[dep] (ctx) -- (pip);
+\draw[dep] (pc) -- (ctx);
+\draw[dep] (plc) -- (ctx);
+\draw[dep] (mc.north) -- (ctx.south east);
+\draw[dep] (plc) -- (ps);
+\draw[dep] (mc) -- (prom);
+\draw[dep] (ps) -- (ds);
+\draw[dep] (ps.south west) -- (cs.north east);
+\draw[dep] (ps) -- (prom);
+\draw[dep] (ds) -- (gr);
+\draw[dep] (gr) -- (gp);
+\draw[dep] (gr) -- (gj);
+\draw[dep] (gj) -- (jr);
+\draw[comp] (gp.south east) -- node[above,font=\tiny]{*} (gj.south west);
+\draw[dep] (cs) -- (cb);
+
+% === LEGENDE ===
+\node[inner sep=3pt, draw, fill=white, font=\tiny, align=left] at (8,-21.5) {
+\textbf{L\'egende :}
+\tikz\fill[modcol](0,0)rectangle(0.3,0.15); Mod. \,
+\tikz\fill[ctrlcol](0,0)rectangle(0.3,0.15); Ctrl. \,
+\tikz\fill[srvcol](0,0)rectangle(0.3,0.15); Svc. \,
+\tikz\fill[runcol](0,0)rectangle(0.3,0.15); Runner \,
+\tikz\fill[datacol](0,0)rectangle(0.3,0.15); Data \,
+-- dep. \, $\blacklozenge$ comp.
+};
+
+\end{tikzpicture}%
+}%
+\end{center}
+
+% ================================================================
+% PAGE 2 : DIAGRAMME DE SEQUENCE (1 seule page)
+% ================================================================
+\newpage
+\vspace*{-0.5cm}
+\begin{center}
+\scalebox{0.75}{%
+\begin{tikzpicture}[
+  actor/.style={rectangle, draw, fill=modcol, minimum width=1.6cm, minimum height=0.5cm, align=center, font=\footnotesize\bfseries, rounded corners=2pt},
+  msg/.style={-{Latex[length=1.5mm]}, semithick},
+  ret/.style={-{Latex[length=1.5mm]}, semithick, dashed},
+  self/.style={rectangle, draw, fill=srvcol!50, font=\tiny, align=left, rounded corners=1pt, inner sep=2pt},
+]
+
+\node[font=\LARGE\bfseries, text=gt] at (9,1.5) {Diagramme de sequence -- Analyse d'un depot Git};
+
+\node[actor] (user) at (0,0) {Utilisateur};
+\node[actor] (front) at (3,0) {Frontend};
+\node[actor] (ctrl) at (6,0) {Controller};
+\node[actor] (ps) at (9,0) {PipelineSvc};
+\node[actor] (ds) at (12,0) {DockerSvc};
+\node[actor] (gr) at (15,0) {CIRunner};
+\node[actor] (cs) at (18,0) {CarbonSvc};
+
+\foreach \n in {user,front,ctrl,ps,ds,gr,cs} {
+  \draw[gray!40] (\n.south) -- ++(0,-15.5);
+}
+
+\fill[lifeline] ($(user.south)+(-0.08,-0.2)$) rectangle ($(user.south)+(0.08,-1)$);
+\fill[lifeline] ($(front.south)+(-0.08,-0.4)$) rectangle ($(front.south)+(0.08,-1.6)$);
+\fill[lifeline] ($(ctrl.south)+(-0.08,-0.7)$) rectangle ($(ctrl.south)+(0.08,-2)$);
+\fill[lifeline] ($(ps.south)+(-0.08,-1.1)$) rectangle ($(ps.south)+(0.08,-13.5)$);
+\fill[lifeline] ($(ds.south)+(-0.08,-5)$) rectangle ($(ds.south)+(0.08,-5.8)$);
+\fill[lifeline] ($(gr.south)+(-0.08,-5.3)$) rectangle ($(gr.south)+(0.08,-10.8)$);
+\fill[lifeline] ($(cs.south)+(-0.08,-11.5)$) rectangle ($(cs.south)+(0.08,-12.3)$);
+
+\draw[msg] ($(user.south)+(0,-0.4)$) -- node[above,font=\tiny]{1: Soumet URL} ($(front.south)+(0,-0.4)$);
+\draw[msg] ($(front.south)+(0,-0.7)$) -- node[above,font=\tiny]{2: POST /api/pipelines/add-from-git} ($(ctrl.south)+(0,-0.7)$);
+\draw[msg] ($(ctrl.south)+(0,-1.1)$) -- node[above,font=\tiny]{3: AddProjectFromGitAsync(url)} ($(ps.south)+(0,-1.1)$);
+\draw[ret] ($(ctrl.south)+(0,-1.5)$) -- node[above,font=\tiny]{4: 200 OK (async)} ($(front.south)+(0,-1.5)$);
+
+\node[self, right=0.1cm of {$(ps.south)+(0,-2.3)$}] {5: git clone (LibGit2Sharp)};
+\node[self, right=0.1cm of {$(ps.south)+(0,-3)$}] {6: DetectPipelines()};
+\node[self, right=0.1cm of {$(ps.south)+(0,-3.7)$}] {7: Save Project (EF Core)};
+
+\draw[msg] ($(ps.south)+(0,-5)$) -- node[above,font=\tiny]{8: RunRealPipelineAsync()} ($(ds.south)+(0,-5)$);
+\draw[msg] ($(ds.south)+(0,-5.4)$) -- node[above,font=\tiny]{9: RunPipelineAsync()} ($(gr.south)+(0,-5.4)$);
+
+\node[self, right=0.1cm of {$(gr.south)+(0,-6)$}] {10: ParsePipeline()};
+
+\draw[thick, rounded corners, gray] ($(gr.south)+(-2,-6.7)$) rectangle ($(gr.south)+(2.8,-10.3)$);
+\node[fill=white, font=\tiny\bfseries, inner sep=1pt] at ($(gr.south)+(0.4,-6.7)$) {loop [chaque job]};
+
+\node[self, right=0.1cm of {$(gr.south)+(0,-7.2)$}] {11: Pull image};
+\node[self, right=0.1cm of {$(gr.south)+(0,-7.8)$}] {12: Create container};
+\node[self, right=0.1cm of {$(gr.south)+(0,-8.4)$}] {13: Run script};
+\node[self, right=0.1cm of {$(gr.south)+(0,-9)$}] {14: Collect CPU/RAM};
+\node[self, right=0.1cm of {$(gr.south)+(0,-9.6)$}] {15: Remove container};
+
+\draw[ret] ($(gr.south)+(0,-10.8)$) -- node[above,font=\tiny]{16: [9.80min, 0.43c, 71MB]} ($(ps.south)+(0,-10.8)$);
+
+\draw[msg] ($(ps.south)+(0,-11.7)$) -- node[above,font=\tiny]{17: CalculateWithBreakdown()} ($(cs.south)+(0,-11.7)$);
+\draw[ret] ($(cs.south)+(0,-12.2)$) -- node[above,font=\tiny]{18: 11.56g CO2} ($(ps.south)+(0,-12.2)$);
+
+\node[self, right=0.1cm of {$(ps.south)+(0,-13)$}] {19: Save Pipeline (PostgreSQL)};
+
+\fill[lifeline] ($(user.south)+(-0.08,-14)$) rectangle ($(user.south)+(0.08,-15.2)$);
+\fill[lifeline] ($(front.south)+(-0.08,-14.3)$) rectangle ($(front.south)+(0.08,-15.2)$);
+\fill[lifeline] ($(ctrl.south)+(-0.08,-14.5)$) rectangle ($(ctrl.south)+(0.08,-15.2)$);
+
+\draw[msg] ($(user.south)+(0,-14.2)$) -- node[above,font=\tiny]{20: Consulte} ($(front.south)+(0,-14.2)$);
+\draw[msg] ($(front.south)+(0,-14.6)$) -- node[above,font=\tiny]{21: GET /api/pipelines} ($(ctrl.south)+(0,-14.6)$);
+\draw[ret] ($(ctrl.south)+(0,-15)$) -- node[above,font=\tiny]{22: JSON} ($(front.south)+(0,-15)$);
+
+\end{tikzpicture}%
+}%
+\end{center}
+
+\end{document}

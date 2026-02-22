@@ -549,6 +549,22 @@ namespace GreenTrack.Backend.Services
                 // Ajouter des variables CI standard
                 envVars.Add("CI=true");
                 envVars.Add("GITLAB_CI=true");
+                envVars.Add("DEBIAN_FRONTEND=noninteractive");
+
+                // Variables CI GitLab standard pour compatibilité des scripts
+                string ciWorkDir;
+                if (_isInDocker)
+                    ciWorkDir = $"/projects/{projectName}";
+                else
+                    ciWorkDir = "/src";
+
+                envVars.Add($"CI_PROJECT_DIR={ciWorkDir}");
+                envVars.Add($"CI_PROJECT_NAME={projectName}");
+                envVars.Add($"CI_PROJECT_PATH={projectName}");
+                envVars.Add("CI_COMMIT_BRANCH=main");
+                envVars.Add($"CI_DEFAULT_BRANCH=main");
+                envVars.Add("CI_PIPELINE_SOURCE=push");
+                envVars.Add($"CI_COMMIT_SHA={Guid.NewGuid():N}");
                 
                 // Pour les images Node.js, désactiver le prompt interactif de corepack
                 if (job.Image.Contains("node"))

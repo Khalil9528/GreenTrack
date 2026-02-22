@@ -3,7 +3,7 @@
 % Encodage et langue
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[french]{babel}
+\usepackage[french,english]{babel}
 
 % Mise en page
 \usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
@@ -30,6 +30,10 @@
 % Mathématiques
 \usepackage{amsmath}
 \usepackage{amssymb}
+
+% Index
+\usepackage{imakeidx}
+\makeindex[intoc, title=Index]
 
 % Liens et références
 \usepackage{hyperref}
@@ -88,35 +92,24 @@
 % Page de garde
 \input{sections/page_garde}
 
+% Résumé, Abstract, Mots clés
+\input{sections/resume}
+
 % Table des matières
+\selectlanguage{french}
 \tableofcontents
-\newpage
-
-% Liste des figures
-\listoffigures
-\newpage
-
-% Liste des tableaux
-\listoftables
 \newpage
 
 % Chapitres
 \input{sections/introduction}
-\input{sections/etat_art}
-\input{sections/situation_initiale}
-\input{sections/actions_realisees}
-\input{sections/situation_finale}
+\input{sections/contenu}
 \input{sections/conclusion}
-
-% Annexes
-\appendix
-\input{sections/annexes}
-
-% Glossaire
-\input{sections/glossaire}
 
 % Bibliographie
 \input{sections/bibliographie}
+
+% Index
+\printindex
 
 \end{document}
 
@@ -125,7 +118,9 @@
 % ============================================
 % Pour compiler ce document :
 % 1. pdflatex main.tex
-% 2. pdflatex main.tex (pour les références)
+% 2. makeindex main.idx
+% 3. pdflatex main.tex
+% 4. pdflatex main.tex (pour les références)
 %
 % Ou avec latexmk :
 % latexmk -pdf main.tex

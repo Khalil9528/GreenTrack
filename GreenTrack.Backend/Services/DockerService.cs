@@ -383,6 +383,8 @@ namespace GreenTrack.Backend.Services
                     var jobStopwatch = Stopwatch.StartNew();
                     await _docker.Containers.StartContainerAsync(container.ID, null);
 
+                    string containerId = container.ID ;
+                    
                     // Collecter les métriques pendant l'exécution
                     double jobCpu = 0;
                     double jobRam = 0;

@@ -25,7 +25,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Navigation } from "@/components/navigation"
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
+import { LineChart, AreaChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, defs } from "recharts"
+import { useTheme } from "next-themes"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { api, type Project } from "@/lib/api"
 
@@ -49,7 +50,11 @@ export default function ProjectHistoryPage({
 }) {
   const { encodedUrl } = use(params)
   const router = useRouter()
+  const { theme } = useTheme()
   const decodedUrl = decodeURIComponent(encodedUrl)
+  
+  // Dark mode = root theme (no class), light = .dark class (inverted in this project)
+  const isDarkMode = theme !== "dark"
   
   const [project, setProject] = useState<Project | null>(null)
   const [loading, setLoading] = useState(true)
@@ -224,17 +229,64 @@ export default function ProjectHistoryPage({
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.4} />
-              
-              <XAxis 
-                dataKey="name" 
-                className="text-xs" 
-                tick={{ fill: "var(--foreground)", opacity: 0.7 }} 
+            {isDarkMode ? (
+            <AreaChart data={chartData}>
+              <defs>
+                <linearGradient id="greenGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#22c55e" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+              <XAxis
+                dataKey="name"
+                className="text-xs"
+                tick={{ fill: "rgba(255,255,255,0.6)" }}
                 axisLine={{ stroke: "var(--border)" }}
                 tickLine={false}
               />
-              
+              <YAxis
+                className="text-xs"
+                tick={{ fill: "rgba(255,255,255,0.6)" }}
+                axisLine={{ stroke: "var(--border)" }}
+                tickLine={false}
+                label={{
+                  value: "kg CO₂e",
+                  angle: -90,
+                  position: "insideLeft",
+                  style: { fill: "rgba(255,255,255,0.6)", fontWeight: 500 },
+                  offset: 10
+                }}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: "var(--popover)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "var(--radius)",
+                  color: "var(--popover-foreground)",
+                }}
+                itemStyle={{ color: "#22c55e" }}
+              />
+              <Area
+                type="monotone"
+                dataKey="carbon"
+                stroke="#22c55e"
+                strokeWidth={2.5}
+                fill="url(#greenGradient)"
+                dot={{ fill: "#22c55e", r: 4, strokeWidth: 2, stroke: "#16a34a" }}
+                activeDot={{ r: 6, fill: "#22c55e", stroke: "#0f172a", strokeWidth: 2 }}
+              />
+            </AreaChart>
+            ) : (
+            <LineChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.4} />
+              <XAxis
+                dataKey="name"
+                className="text-xs"
+                tick={{ fill: "var(--foreground)", opacity: 0.7 }}
+                axisLine={{ stroke: "var(--border)" }}
+                tickLine={false}
+              />
               <YAxis
                 className="text-xs"
                 tick={{ fill: "var(--foreground)", opacity: 0.7 }}
@@ -248,7 +300,6 @@ export default function ProjectHistoryPage({
                   offset: 10
                 }}
               />
-
               <Tooltip
                 contentStyle={{
                   backgroundColor: "var(--popover)",
@@ -258,7 +309,6 @@ export default function ProjectHistoryPage({
                 }}
                 itemStyle={{ color: "var(--primary)" }}
               />
-
               <Line
                 type="monotone"
                 dataKey="carbon"
@@ -268,6 +318,7 @@ export default function ProjectHistoryPage({
                 activeDot={{ r: 6, fill: "var(--primary)", stroke: "var(--background)", strokeWidth: 2 }}
               />
             </LineChart>
+            )}
           </ResponsiveContainer>
         </CardContent>
       </Card>

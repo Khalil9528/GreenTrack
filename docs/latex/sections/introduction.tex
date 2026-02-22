@@ -1,78 +1,33 @@
 \chapter{Introduction}
+\index{introduction}
 
-\section{Présentation du sujet}
+Le secteur du numérique représente aujourd'hui entre 3\% et 4\% des émissions mondiales de gaz à effet de serre\index{gaz à effet de serre}, un chiffre en constante augmentation avec la digitalisation croissante de nos sociétés. Parmi les sources de consommation énergétique souvent négligées, les processus d'intégration et de déploiement continus (CI/CD\index{CI/CD}) constituent une part significative de l'empreinte carbone\index{empreinte carbone} des projets logiciels.
 
-Le secteur du numérique représente aujourd'hui entre 3\% et 4\% des émissions mondiales de gaz à effet de serre, un chiffre en constante augmentation avec la digitalisation croissante de nos sociétés. Parmi les sources de consommation énergétique souvent négligées, les processus d'intégration et de déploiement continus (CI/CD) constituent une part significative de l'empreinte carbone des projets logiciels.
+\greentrack{}\index{GreenTrack} est une plateforme logicielle conçue pour répondre à ce défi environnemental. Elle permet aux équipes de développement de mesurer, visualiser et optimiser l'impact carbone de leurs pipelines\index{pipeline} CI/CD. En fournissant des métriques précises sur la consommation énergétique de chaque exécution de pipeline, \greentrack{} s'inscrit dans une démarche de développement logiciel responsable et durable.
 
-\greentrack{} est une plateforme logicielle conçue pour répondre à ce défi environnemental. Elle permet aux équipes de développement de mesurer, visualiser et optimiser l'impact carbone de leurs pipelines CI/CD. En fournissant des métriques précises sur la consommation énergétique de chaque exécution de pipeline, \greentrack{} s'inscrit dans une démarche de développement logiciel responsable et durable.
+Ce projet s'inscrit dans le cadre d'un travail de développement logiciel combinant plusieurs domaines : le Green IT\index{Green IT}, le DevOps\index{DevOps}, l'architecture logicielle distribuée et la conteneurisation\index{conteneurisation} avec Docker\index{Docker}.
 
-\section{Contexte académique et professionnel}
+\section{Problématique}
 
-Ce projet s'inscrit dans le cadre d'un travail de développement logiciel combinant plusieurs domaines d'expertise :
-
-\begin{itemize}
-    \item \textbf{Green IT} : Application des principes de développement durable au secteur informatique
-    \item \textbf{DevOps} : Automatisation des processus de développement et de déploiement
-    \item \textbf{Architecture logicielle} : Conception d'une application distribuée moderne
-    \item \textbf{Conteneurisation} : Utilisation de Docker pour l'isolation et la reproductibilité
-\end{itemize}
-
-Le contexte professionnel actuel montre une prise de conscience croissante des entreprises concernant leur responsabilité environnementale. Les réglementations européennes, notamment le \textit{Digital Services Act} et les directives sur le reporting extra-financier, poussent les organisations à quantifier et réduire leur empreinte numérique.
-
-\section{Problématique générale}
-
-La problématique centrale de ce projet peut être formulée ainsi :
+La problématique centrale de ce projet est la suivante :
 
 \begin{quote}
     \textit{Comment mesurer de manière automatisée et précise l'empreinte carbone des pipelines CI/CD, afin de permettre aux équipes de développement d'identifier les sources de consommation énergétique et d'optimiser leurs processus de build et de test ?}
 \end{quote}
 
-Cette problématique soulève plusieurs questions techniques et méthodologiques :
+\section{Objectifs}
+
+Les objectifs de ce projet sont :
 
 \begin{enumerate}
-    \item Comment exécuter des pipelines de manière isolée tout en collectant des métriques système fiables ?
-    \item Quels modèles de calcul utiliser pour convertir la consommation de ressources (CPU, mémoire) en émissions de CO\textsubscript{2} ?
-    \item Comment concevoir une architecture logicielle capable de traiter différents types de projets et de langages de programmation ?
-    \item Comment présenter les résultats de manière compréhensible et actionnable pour les développeurs ?
-\end{enumerate}
-
-\section{Objectifs du travail}
-
-Les objectifs de ce projet sont multiples et peuvent être catégorisés en objectifs fonctionnels et techniques.
-
-\subsection{Objectifs fonctionnels}
-
-\begin{enumerate}
-    \item \textbf{Clonage automatique} : Permettre l'analyse de n'importe quel dépôt Git accessible publiquement
-    \item \textbf{Détection de pipelines} : Identifier automatiquement les fichiers de configuration CI/CD (GitLab CI, GitHub Actions, etc.)
-    \item \textbf{Exécution isolée} : Exécuter chaque job de pipeline dans un environnement conteneurisé dédié
-    \item \textbf{Collecte de métriques} : Mesurer la consommation CPU et mémoire pendant l'exécution
-    \item \textbf{Calcul d'empreinte} : Convertir les métriques en émissions de CO\textsubscript{2} selon des modèles scientifiques
-    \item \textbf{Historisation} : Stocker les résultats pour permettre le suivi dans le temps
-    \item \textbf{Visualisation} : Fournir une interface utilisateur pour consulter et analyser les données
-\end{enumerate}
-
-\subsection{Objectifs techniques}
-
-\begin{enumerate}
-    \item Développer une API REST robuste en .NET 8
-    \item Implémenter une interface utilisateur moderne avec Next.js et React
-    \item Utiliser Docker pour l'orchestration des conteneurs
-    \item Intégrer des outils de monitoring (Prometheus, Grafana)
-    \item Mettre en place une traçabilité avec AWS X-Ray et OpenTelemetry
-    \item Assurer la qualité du code avec des tests automatisés
+    \item Permettre le clonage automatique et l'analyse de dépôts Git\index{Git} publics
+    \item Détecter et parser les fichiers de configuration CI/CD (GitLab CI\index{GitLab CI})
+    \item Exécuter chaque job de pipeline dans un environnement conteneurisé isolé
+    \item Collecter les métriques CPU et mémoire pendant l'exécution
+    \item Convertir les métriques en émissions de CO\textsubscript{2}\index{CO2} selon des modèles scientifiques reconnus
+    \item Fournir une interface web pour consulter et analyser les résultats
 \end{enumerate}
 
 \section{Organisation du rapport}
 
-Ce rapport est structuré de la manière suivante :
-
-\begin{description}
-    \item[Chapitre 2 - État de l'art] Présentation des travaux existants dans le domaine du Green IT et des outils de mesure d'empreinte carbone
-    \item[Chapitre 3 - Situation initiale] Description du contexte de départ, des contraintes et des besoins identifiés
-    \item[Chapitre 4 - Actions réalisées] Détail de la méthodologie, des choix techniques et de l'implémentation
-    \item[Chapitre 5 - Situation finale] Présentation des résultats obtenus et analyse comparative
-    \item[Chapitre 6 - Conclusion] Bilan, limites et perspectives d'amélioration
-\end{description}
-
-Les annexes contiennent le code source des composants principaux, les schémas d'architecture détaillés et un glossaire des termes techniques utilisés.
+Ce rapport est structuré comme suit : le chapitre~2 présente le contenu technique du projet, incluant l'état de l'art, l'architecture, l'implémentation et les résultats obtenus. Le chapitre~3 conclut avec un bilan et les perspectives d'amélioration.
