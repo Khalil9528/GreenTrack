@@ -360,14 +360,7 @@ dotnet test --configuration Release --collect:"XPlat Code Coverage"
 
 Les tests couvrent les services de calcul carbone, le parsing YAML et la logique d'orchestration.
 
-## Auteurs
 
-| Nom | Rôle |
-|---|---|
-| **Khalil BENKHALI** | Backend, architecture, DevOps |
-| **Taha AIT AHMED OUAAL** | Frontend |
-
-Encadrants : **Loic YON**, **Aurelie AUBERT** — ISIMA, Clermont-Ferrand
 
 ## Licence
 
