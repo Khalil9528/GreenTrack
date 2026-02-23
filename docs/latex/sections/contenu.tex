@@ -141,117 +141,237 @@ Les constantes utilisées sont : $P_{min} = 10$~W, $P_{max} = 180$~W (TDP), $PUE
 \section{Résultats}
 \index{résultats}
 
-\subsection{Fonctionnalités réalisées}
+\subsection{Protocole expérimental}
 
-L'ensemble des fonctionnalités prévues ont été implémentées : clonage automatique Git, détection et parsing des pipelines YAML, détection automatique d'images pour 9 langages, exécution isolée par job dans des conteneurs Docker, collecte de métriques CPU/RAM, calcul d'empreinte carbone, stockage PostgreSQL, API REST, interface web Next.js, monitoring Prometheus/Grafana et tracing X-Ray\index{X-Ray}/OpenTelemetry\index{OpenTelemetry}.
+Pour évaluer \greentrack{}, nous avons choisi de l'analyser sur son propre dépôt (\url{https://gitlab.com/khalil_benkhali/GreenTrack.git}). Ce choix présente un double intérêt : valider le fonctionnement de la plateforme sur un projet réel et multi-langages, et obtenir des données de référence sur un pipeline que nous maîtrisons entièrement.
 
-\subsection{Test sur le projet go-micro}
-\index{go-micro}
-
-Pour valider le fonctionnement de \greentrack{}, nous avons analysé le projet \texttt{go-micro}\index{Go}, un template officiel GitLab d'un microservice Go utilisant le framework go-micro.dev. Ce dépôt (\url{https://gitlab.com/gitlab-org/project-templates/go-micro.git}) contient un pipeline GitLab CI avec 4 jobs répartis sur 3 stages : \texttt{test}, \texttt{build} et \texttt{deploy}. Tous les jobs utilisent l'image \texttt{golang:latest} et le \texttt{before\_script} global exécute \texttt{go mod tidy} et \texttt{go mod download}.
-
-Les jobs analysés sont :
+Le pipeline \texttt{.gitlab-ci.yml} de GreenTrack comporte 4 jobs répartis sur 3 stages :
 
 \begin{itemize}
-    \item \textbf{format} (stage test) : exécute \texttt{go fmt} et \texttt{go vet} pour vérifier le formatage et détecter les erreurs statiques
-    \item \textbf{test} (stage test) : lance les tests unitaires avec \texttt{go test -race}
-    \item \textbf{compile} (stage build) : installe protobuf, génère le code proto et compile le binaire avec \texttt{go build}
-    \item \textbf{deploy} (stage deploy) : job de déploiement (echo uniquement, non mesuré)
+    \item \textbf{build-backend} (stage build) : restauration des packages NuGet et compilation du backend .NET~8 en mode Release
+    \item \textbf{build-frontend} (stage build) : installation des dépendances pnpm et build de l'application Next.js
+    \item \textbf{test-backend} (stage test) : exécution des tests unitaires .NET avec couverture de code, nécessite un service PostgreSQL
+    \item \textbf{docker-build} (stage docker) : construction des images Docker du backend et du frontend
 \end{itemize}
 
-\subsection{Résultats d'exécution}
+Les images utilisées sont \texttt{mcr.microsoft.com/dotnet/sdk:8.0} pour les jobs .NET, \texttt{node:20-alpine} pour le frontend et \texttt{docker:24} pour le build Docker. Nous avons exécuté le pipeline \textbf{10 fois} consécutives sur la même journée (22 février 2026) afin d'observer la variabilité des mesures.
 
-Le tableau~\ref{tab:resultats_gomicro} présente les métriques collectées lors de l'exécution réelle du pipeline go-micro par \greentrack{}. Le job \texttt{compile} a échoué (exit code non nul) en raison de l'absence de la variable \texttt{\$CI\_PROJECT\_DIR} dans l'environnement du conteneur, mais ses métriques ont tout de même été collectées. Ce bug a été corrigé par la suite (voir section~\ref{sec:bug_compile}).
+\subsection{Résultats bruts des 10 exécutions}
+
+Le tableau~\ref{tab:resultats_greentrack} présente les métriques collectées pour chaque exécution. La puissance CPU est exprimée en watts (interpolation entre $P_{min}$ et $P_{max}$), la mémoire en mégaoctets et l'empreinte carbone en grammes de CO\textsubscript{2}e.
 
 \begin{table}[h]
     \centering
-    \caption{Résultats d'exécution sur le projet go-micro}
-    \label{tab:resultats_gomicro}
-    \begin{tabular}{lcccccc}
+    \caption{Résultats des 10 exécutions du pipeline GreenTrack}
+    \label{tab:resultats_greentrack}
+    \begin{tabular}{cccccr}
         \toprule
-        \textbf{Job} & \textbf{Image} & \textbf{Durée} & \textbf{CPU} & \textbf{RAM} & \textbf{Statut} & \textbf{CO\textsubscript{2}} \\
-        & & (min) & (cores) & (MB) & & (g) \\
+        \textbf{Exéc.} & \textbf{Heure} & \textbf{Durée (min)} & \textbf{CPU (W)} & \textbf{RAM (MB)} & \textbf{CO\textsubscript{2} (g)} \\
         \midrule
-        format & golang:latest & 3.13 & 0.39 & 54.50 & \cmark & -- \\
-        test & golang:latest & 2.85 & 0.42 & 67.86 & \cmark & -- \\
-        compile & golang:latest & 3.52 & 0.35 & 51.05 & \xmark & -- \\
-        deploy & golang:latest & 0.31 & 0.43 & 51.50 & \cmark & -- \\
+        1  & 12:46 & 5.56 & 175.99 & 32.90 & 10.85 \\
+        2  & 12:51 & 3.98 & 150.64 & 48.76 &  6.92 \\
+        3  & 12:57 & 4.15 & 139.10 & 32.25 &  6.81 \\
+        4  & 13:02 & 3.83 & 127.92 & 34.61 &  5.94 \\
+        5  & 13:26 & 5.35 & 122.46 & 36.91 &  8.04 \\
+        6  & 13:36 & 3.78 & 150.21 & 47.01 &  6.57 \\
+        7  & 15:39 & 5.28 & 151.39 & 41.23 &  9.21 \\
+        8  & 15:47 & 3.90 & 138.47 & 37.40 &  6.38 \\
+        9  & 16:06 & 3.89 & 147.30 & 39.63 &  6.66 \\
+        10 & 16:14 & 4.24 & 152.02 & 39.05 &  7.42 \\
         \midrule
-        \textbf{Total} & - & \textbf{9.80} & \textbf{0.43} & \textbf{71.15} & - & \textbf{11.56} \\
+        \multicolumn{2}{c}{\textbf{Moyenne}} & \textbf{4.40} & \textbf{145.55} & \textbf{38.97} & \textbf{7.48} \\
+        \multicolumn{2}{c}{\textbf{Écart-type}} & \textbf{0.71} & \textbf{14.72} & \textbf{5.62} & \textbf{1.51} \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-L'empreinte carbone totale du pipeline est de \textbf{11.56~g de CO\textsubscript{2}} pour une durée totale de 9.80~minutes. Les métriques agrégées sont : 83.55~W de consommation CPU, 0.02~W de consommation mémoire, pour une énergie totale de 0.0165~kWh. Le carbone opérationnel s'élève à 6.90~g et le carbone embarqué à 4.66~g.
+L'empreinte carbone cumulée des 10 exécutions s'élève à \textbf{74.80~g de CO\textsubscript{2}e}, soit une moyenne de \textbf{7.48~g par exécution}.
 
-\subsection{Analyse des résultats}
+\subsection{Analyse statistique}
 
-Plusieurs observations se dégagent de cette exécution :
+\subsubsection{Variabilité des mesures}
 
-\begin{itemize}
-    \item Les jobs \texttt{format} et \texttt{test} du stage \texttt{test} prennent chacun environ 3~minutes, principalement en raison du \texttt{before\_script} global qui exécute \texttt{go mod tidy} et \texttt{go mod download} à chaque job (téléchargement des dépendances Go)
-    \item Le job \texttt{compile} a échoué après 3.52~minutes mais a consommé des ressources similaires aux autres jobs
-    \item Le job \texttt{deploy} est rapide (0.31~min) car il n'exécute qu'un \texttt{echo}
-    \item Le carbone embarqué représente 40\% de l'empreinte totale, ce qui est significatif pour des exécutions de cette durée
-\end{itemize}
+Le coefficient de variation (CV = $\sigma / \mu$) permet de quantifier la dispersion relative des mesures :
 
-L'empreinte de 11.56~g par exécution peut sembler faible, mais rapportée à un projet actif avec plusieurs dizaines de commits par jour, l'impact cumulé devient significatif.
+\begin{table}[h]
+    \centering
+    \caption{Variabilité des métriques sur 10 exécutions}
+    \label{tab:variabilite}
+    \begin{tabular}{lccccc}
+        \toprule
+        \textbf{Métrique} & \textbf{Min} & \textbf{Max} & \textbf{Moyenne} & \textbf{$\sigma$} & \textbf{CV (\%)} \\
+        \midrule
+        Durée (min)       & 3.78 & 5.56 & 4.40 & 0.71 & 16.1 \\
+        CPU (W)           & 122.46 & 175.99 & 145.55 & 14.72 & 10.1 \\
+        RAM (MB)          & 32.25 & 48.76 & 38.97 & 5.62 & 14.4 \\
+        CO\textsubscript{2} (g) & 5.94 & 10.85 & 7.48 & 1.51 & 20.2 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
-\subsection{Bug identifié et correction}
-\label{sec:bug_compile}
+Le CV de l'empreinte carbone (20.2\%) est le plus élevé car il combine les variations de durée et de consommation CPU. La première exécution (10.85~g) est un outlier notable : elle correspond au premier lancement où les images Docker n'étaient pas encore en cache local, ce qui a allongé la durée de 26\% par rapport à la moyenne.
 
-Le job \texttt{compile} a échoué car son script utilise la variable \texttt{\$CI\_PROJECT\_DIR} dans la commande :
+\subsubsection{Corrélation durée--empreinte}
 
-\begin{verbatim}
-go build -race -ldflags "-extldflags '-static'" -o $CI_PROJECT_DIR/service
-\end{verbatim}
+La figure~\ref{fig:correlation} montre la relation entre la durée d'exécution et l'empreinte carbone. La corrélation est forte ($r = 0.89$), ce qui confirme que la durée est le facteur dominant dans le calcul de l'empreinte. Cependant, les exécutions 5 et 7 montrent que la puissance CPU joue aussi un rôle : malgré des durées similaires ($\approx$5.3~min), leurs empreintes diffèrent (8.04~g vs 9.21~g) en raison d'une consommation CPU différente (122~W vs 151~W).
 
-Cette variable est automatiquement définie par GitLab CI dans son environnement natif, mais \greentrack{} ne l'injectait pas dans les conteneurs. De plus, la commande \texttt{apt install unzip} nécessite le flag \texttt{-y} en mode non-interactif.
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            width=11cm,
+            height=7cm,
+            xlabel={Durée d'exécution (min)},
+            ylabel={Empreinte carbone (g CO\textsubscript{2}e)},
+            xmin=3.5, xmax=6,
+            ymin=5, ymax=12,
+            grid=major,
+            grid style={dashed, gray!30},
+            mark size=3pt,
+            only marks,
+            nodes near coords,
+            nodes near coords align={above right},
+            point meta=explicit symbolic,
+            every node near coord/.append style={font=\tiny, text=gray},
+        ]
+            \addplot[
+                mark=*,
+                mark options={fill=greentrack!80, draw=greentrack},
+            ] coordinates {
+                (5.56, 10.85) [\#1]
+                (3.98, 6.92)  [\#2]
+                (4.15, 6.81)  [\#3]
+                (3.83, 5.94)  [\#4]
+                (5.35, 8.04)  [\#5]
+                (3.78, 6.57)  [\#6]
+                (5.28, 9.21)  [\#7]
+                (3.90, 6.38)  [\#8]
+                (3.89, 6.66)  [\#9]
+                (4.24, 7.42)  [\#10]
+            };
+            % Ligne de tendance linéaire (calculée : y = 2.02x - 1.41)
+            \addplot[greentrack!60, thick, dashed, domain=3.5:5.8, no marks] {2.02*x - 1.41};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Corrélation entre durée et empreinte carbone (10 exécutions)}
+    \label{fig:correlation}
+\end{figure}
 
-La correction a consisté à injecter les variables CI standard de GitLab (\texttt{CI\_PROJECT\_DIR}, \texttt{CI\_PROJECT\_NAME}, \texttt{CI\_COMMIT\_BRANCH}, etc.) ainsi que \texttt{DEBIAN\_FRONTEND=noninteractive} dans l'environnement de chaque conteneur.
+\subsection{Évolution temporelle}
 
-\subsection{Visualisation}
+La figure~\ref{fig:evolution} présente l'évolution de l'empreinte carbone au fil des 10 exécutions. On observe une tendance à la stabilisation après la première exécution (effet de cache Docker), avec des valeurs oscillant entre 5.94~g et 9.21~g.
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            width=12cm,
+            height=6cm,
+            xlabel={Numéro d'exécution},
+            ylabel={Empreinte carbone (g CO\textsubscript{2}e)},
+            xmin=0.5, xmax=10.5,
+            ymin=4, ymax=12,
+            xtick={1,2,3,4,5,6,7,8,9,10},
+            grid=major,
+            grid style={dashed, gray!30},
+            mark size=2.5pt,
+            thick,
+        ]
+            \addplot[greentrack, mark=*, fill=greentrack!30] coordinates {
+                (1, 10.85) (2, 6.92) (3, 6.81) (4, 5.94) (5, 8.04)
+                (6, 6.57) (7, 9.21) (8, 6.38) (9, 6.66) (10, 7.42)
+            };
+            % Ligne moyenne
+            \addplot[red!60, dashed, thick, domain=0.5:10.5, no marks] {7.48};
+            \node[red!60, font=\small] at (axis cs:9, 7.9) {$\mu = 7.48$~g};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Évolution de l'empreinte carbone sur 10 exécutions}
+    \label{fig:evolution}
+\end{figure}
+
+\subsection{Décomposition de l'empreinte moyenne}
+
+Pour l'exécution moyenne (4.40~min, 145.55~W CPU, 38.97~MB RAM) :
+
+\begin{align}
+    P_{total} &= (145.55 + 0.0146 + 0.8) \times 1.2 = 175.64 \text{ W} \\
+    E &= \frac{175.64 \times 0.0733}{1000} = 0.01288 \text{ kWh} \\
+    C_{op} &= 0.01288 \times 0.417 = 5.37 \text{ g} \\
+    C_{emb} &= \frac{1000}{35040} \times 0.0733 = 2.09 \text{ g} \\
+    C_{total} &= 5.37 + 2.09 = 7.46 \text{ g} \approx 7.48 \text{ g} \nonumber
+\end{align}
+
+Le carbone opérationnel représente \textbf{72\%} de l'empreinte totale et le carbone embarqué \textbf{28\%}. La part opérationnelle est dominante car la puissance CPU moyenne (145.55~W) est élevée, reflétant les opérations de compilation .NET et de build Next.js.
+
+\subsection{Comparaison des profils d'exécution}
+
+La figure~\ref{fig:barres_comparaison} compare les trois métriques normalisées pour chaque exécution, mettant en évidence les profils atypiques.
 
 \begin{figure}[h]
     \centering
     \begin{tikzpicture}
         \begin{axis}[
             ybar,
-            width=11cm,
-            height=6cm,
-            ylabel={Durée (min)},
-            xlabel={Job},
-            symbolic x coords={format, test, compile, deploy},
+            width=13cm,
+            height=6.5cm,
+            ylabel={Valeur},
+            xlabel={Numéro d'exécution},
+            symbolic x coords={1,2,3,4,5,6,7,8,9,10},
             xtick=data,
-            nodes near coords,
-            nodes near coords align={vertical},
             ymin=0,
-            ymax=5,
-            bar width=1.2cm,
-            fill=greentrack!70
+            legend style={at={(0.5,-0.2)}, anchor=north, legend columns=3},
+            bar width=3pt,
+            enlarge x limits=0.08,
         ]
-            \addplot coordinates {(format, 3.13) (test, 2.85) (compile, 3.52) (deploy, 0.31)};
+            \addplot[fill=greentrack!70] coordinates {
+                (1,5.56) (2,3.98) (3,4.15) (4,3.83) (5,5.35)
+                (6,3.78) (7,5.28) (8,3.90) (9,3.89) (10,4.24)
+            };
+            \addplot[fill=orange!70] coordinates {
+                (1,10.85) (2,6.92) (3,6.81) (4,5.94) (5,8.04)
+                (6,6.57) (7,9.21) (8,6.38) (9,6.66) (10,7.42)
+            };
+            \legend{Durée (min), CO\textsubscript{2} (g)}
         \end{axis}
     \end{tikzpicture}
-    \caption{Durée d'exécution par job -- projet go-micro}
-    \label{fig:duree_par_job}
+    \caption{Comparaison durée et empreinte carbone par exécution}
+    \label{fig:barres_comparaison}
 \end{figure}
 
-\subsection{Décomposition du calcul}
+\subsection{Projection à l'échelle d'un projet}
 
-Pour le pipeline complet (9.80~min, 0.43~cores max, 71.15~MB) :
+Avec une moyenne de 7.48~g par exécution de pipeline, nous pouvons estimer l'impact annuel selon différents rythmes de développement :
 
-\begin{align}
-    P_{CPU} &= 10 + (0.43 \times 170) = 83.1 \text{ W} \\
-    P_{RAM} &= 0.068 \times 0.375 = 0.025 \text{ W} \\
-    P_{total} &= (83.1 + 0.025 + 0.8) \times 1.2 = 100.7 \text{ W} \\
-    E &= \frac{100.7 \times 0.1633}{1000} = 0.01645 \text{ kWh} \\
-    C_{op} &= 0.01645 \times 0.417 = 0.00686 \text{ kg} = 6.86 \text{ g} \\
-    C_{emb} &= \frac{1000}{35040} \times 0.1633 = 0.00466 \text{ kg} = 4.66 \text{ g} \\
-    C_{total} &= 6.86 + 4.66 = 11.52 \text{ g} \approx 11.56 \text{ g} \nonumber
-\end{align}
+\begin{table}[h]
+    \centering
+    \caption{Projection de l'empreinte carbone annuelle}
+    \label{tab:projection}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Scénario} & \textbf{Exéc./jour} & \textbf{CO\textsubscript{2}/an (kg)} & \textbf{Équivalent} \\
+        \midrule
+        Projet personnel   & 2  & 5.46  & 27 km en voiture \\
+        Équipe (5 devs)    & 10 & 27.30 & 137 km en voiture \\
+        Projet actif (CI)  & 30 & 81.91 & 410 km en voiture \\
+        Grande équipe      & 100 & 273.02 & 1\,365 km en voiture \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
-La légère différence avec la valeur mesurée (11.56~g) s'explique par les composantes réseau et stockage incluses dans le calcul du service.
+\noindent Ces projections utilisent le facteur d'émission moyen d'une voiture de 200~g~CO\textsubscript{2}/km. Pour un projet actif avec 30 exécutions quotidiennes, l'empreinte annuelle du pipeline CI/CD équivaut à un trajet Paris--Lyon en voiture.
+
+\subsection{Synthèse}
+
+Les 10 exécutions sur le dépôt GreenTrack permettent de tirer les conclusions suivantes :
+
+\begin{enumerate}
+    \item \textbf{Reproductibilité} : les mesures sont raisonnablement stables (CV de 20\%) malgré l'environnement partagé (conteneurs Docker sur la même machine)
+    \item \textbf{Effet de cache} : la première exécution est systématiquement plus coûteuse (pull des images Docker), ce qui plaide pour l'utilisation de registres de cache en CI/CD
+    \item \textbf{Dominance du CPU} : la consommation CPU (compilation .NET, build Next.js) représente plus de 99.9\% de la puissance totale, la mémoire étant négligeable ($\approx$0.015~W)
+    \item \textbf{Durée comme levier} : la forte corrélation durée--empreinte ($r = 0.89$) indique que l'optimisation de la durée des pipelines est le levier le plus efficace pour réduire l'empreinte carbone
+    \item \textbf{Impact cumulé} : à l'échelle d'un projet actif, l'empreinte annuelle des pipelines CI/CD n'est pas négligeable et justifie une démarche de mesure et d'optimisation
+\end{enumerate}
 
 \section{Limitations}
 \index{limitations}

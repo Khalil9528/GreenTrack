@@ -10,17 +10,17 @@
 
   \indexspace
 
-  \item bibliographie, \hyperpage{17}
+  \item bibliographie, \hyperpage{19}
 
   \indexspace
 
   \item calcul empreinte carbone, \hyperpage{10}
   \item carbone embarqué, \hyperpage{10}
-  \item CI/CD, \hyperpage{6}, \hyperpage{8}, \hyperpage{15}
+  \item CI/CD, \hyperpage{6}, \hyperpage{8}, \hyperpage{17}
   \item Cloud Carbon Footprint, \hyperpage{8}
   \item CO2, \hyperpage{7}
   \item CodeCarbon, \hyperpage{9}
-  \item conclusion, \hyperpage{15}
+  \item conclusion, \hyperpage{17}
   \item conteneur, \hyperpage{10}
   \item conteneurisation, \hyperpage{6}
 
@@ -28,12 +28,12 @@
 
   \item datacenter, \hyperpage{8}
   \item DevOps, \hyperpage{6}
-  \item Docker, \hyperpage{6}, \hyperpage{9}, \hyperpage{15}
+  \item Docker, \hyperpage{6}, \hyperpage{9}, \hyperpage{17}
   \item Docker Compose, \hyperpage{9}
 
   \indexspace
 
-  \item empreinte carbone, \hyperpage{6}, \hyperpage{15}
+  \item empreinte carbone, \hyperpage{6}, \hyperpage{17}
   \item Entity Framework Core, \hyperpage{9}
 
   \indexspace
@@ -41,11 +41,10 @@
   \item gaz à effet de serre, \hyperpage{6}
   \item GES, \hyperpage{8}
   \item Git, \hyperpage{6}
-  \item GitHub Actions, \hyperpage{15}
+  \item GitHub Actions, \hyperpage{17}
   \item GitLab CI, \hyperpage{7}
   \item Go, \hyperpage{11}
-  \item go-micro, \hyperpage{11}
-  \item Grafana, \hyperpage{9}, \hyperpage{15}
+  \item Grafana, \hyperpage{9}, \hyperpage{17}
   \item Green IT, \hyperpage{6}, \hyperpage{8}
   \item Green Metrics Tool, \hyperpage{9}
   \item GreenTrack, \hyperpage{6}
@@ -63,7 +62,7 @@
   \indexspace
 
   \item LibGit2Sharp, \hyperpage{10}
-  \item limitations, \hyperpage{14}
+  \item limitations, \hyperpage{16}
 
   \indexspace
 
@@ -76,14 +75,10 @@
 
   \indexspace
 
-  \item OpenTelemetry, \hyperpage{11}
-
-  \indexspace
-
   \item PHP, \hyperpage{11}
   \item pipeline, \hyperpage{6}
   \item PostgreSQL, \hyperpage{9}
-  \item Prometheus, \hyperpage{9}, \hyperpage{15}
+  \item Prometheus, \hyperpage{9}, \hyperpage{17}
   \item PUE, \hyperpage{8}
   \item Python, \hyperpage{11}
 
@@ -100,7 +95,7 @@
 
   \indexspace
 
-  \item X-Ray, \hyperpage{11}, \hyperpage{15}
+  \item X-Ray, \hyperpage{17}
 
   \indexspace
 

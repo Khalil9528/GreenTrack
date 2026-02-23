@@ -15,6 +15,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Navigation } from "@/components/navigation"
 import { Progress } from "@/components/ui/progress"
 import { api, type Project } from "@/lib/api"
+import { GreenTipsBubbles } from "@/components/green-tips-bubbles"
 
 export default function CalculatePage() {
   const router = useRouter()
@@ -26,26 +27,7 @@ export default function CalculatePage() {
   const [loadingProjects, setLoadingProjects] = useState(true)
   const [processingStatus, setProcessingStatus] = useState("")
   const [progress, setProgress] = useState(0)
-  const [currentTipIndex, setCurrentTipIndex] = useState(0);
 
-  // tableau de conseils 
-  const greenTips = [
-  "Optimisez vos images Docker pour réduire la consommation d'énergie.",
-  "Supprimez les branches Git inutilisées pour alléger le stockage des serveurs.",
-  "Privilégiez des runners CI/CD alimentés par des énergies renouvelables.",
-  "Utilisez le cache de votre pipeline pour éviter les recompilations inutiles.",
-  "Planifiez vos tâches lourdes pendant les heures creuses du réseau électrique.",
-  "Réduisez la taille de vos artefacts de build pour économiser de la bande passante.",
-  "Configurez des politiques de rétention pour vos logs afin de limiter le stockage inutile.",
-  "Utilisez des 'Lightweight Base Images' (comme Alpine) pour vos conteneurs.",
-  "Évitez les 'builds' automatiques sur chaque petit commit, privilégiez les PR.",
-  "Désactivez les services et dépendances inutiles dans vos environnements de test.",
-  "Le code le plus écologique est celui que l'on n'écrit pas : visez la simplicité.",
-  "Utilisez des outils de 'Linting' pour éviter les boucles inefficaces en production.",
-  "Favorisez le 'Multi-stage builds' dans Docker pour ne garder que l'essentiel.",
-  "Éteignez vos environnements de staging ou de test durant le week-end.",
-  "Analysez régulièrement l'impact carbone de votre infrastructure avec GreenTrack."
-];
 
   useEffect(() => {
     const fetchProjects = async () => {
@@ -65,23 +47,7 @@ export default function CalculatePage() {
     fetchProjects()
   }, [])
 
-  useEffect(() => {
-  let interval: NodeJS.Timeout;
-  
-  if (loading) {
-    interval = setInterval(() => {
-      setCurrentTipIndex((prevIndex) => {
-        let nextIndex;
-        do {
-          nextIndex = Math.floor(Math.random() * greenTips.length);
-        } while (nextIndex === prevIndex);
-        return nextIndex;
-      });
-    }, 8000); 
-  }
-  
-  return () => clearInterval(interval);
-}, [loading, greenTips.length]);
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -231,15 +197,7 @@ export default function CalculatePage() {
               <span className="text-[10px] uppercase tracking-wider text-primary font-bold animate-pulse">Analyse en cours</span>
             </div>
 
-            <div className="mt-4 flex gap-3 items-start border-t border-primary/10 pt-4 animate-in fade-in slide-in-from-bottom-2">
-              <Sparkles className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-              <div>
-                <p className="text-[11px] font-bold uppercase text-primary/70 mb-1">Le saviez-vous ?</p>
-                <p className="text-xs italic leading-relaxed text-muted-foreground transition-all duration-500">
-                  "{greenTips[currentTipIndex]}"
-                </p>
-              </div>
-            </div>
+            <GreenTipsBubbles />
           </div>
         )}
 
