@@ -11,52 +11,52 @@
 \indexentry{Git|hyperpage}{6}
 \indexentry{GitLab CI|hyperpage}{7}
 \indexentry{CO2|hyperpage}{7}
-\indexentry{état de l'art|hyperpage}{8}
-\indexentry{Green IT|hyperpage}{8}
-\indexentry{GES|hyperpage}{8}
-\indexentry{datacenter|hyperpage}{8}
-\indexentry{CI/CD|hyperpage}{8}
-\indexentry{modèle de calcul|hyperpage}{8}
-\indexentry{Cloud Carbon Footprint|hyperpage}{8}
-\indexentry{PUE|hyperpage}{8}
-\indexentry{TDP|hyperpage}{8}
-\indexentry{CodeCarbon|hyperpage}{9}
-\indexentry{Green Metrics Tool|hyperpage}{9}
-\indexentry{architecture|hyperpage}{9}
-\indexentry{Docker Compose|hyperpage}{9}
-\indexentry{Next.js|hyperpage}{9}
-\indexentry{React|hyperpage}{9}
-\indexentry{ASP.NET Core|hyperpage}{9}
-\indexentry{.NET 8|hyperpage}{9}
-\indexentry{Entity Framework Core|hyperpage}{9}
-\indexentry{PostgreSQL|hyperpage}{9}
-\indexentry{Docker|hyperpage}{9}
-\indexentry{Prometheus|hyperpage}{9}
-\indexentry{Grafana|hyperpage}{9}
-\indexentry{API REST|hyperpage}{9}
-\indexentry{conteneur|hyperpage}{10}
-\indexentry{implémentation|hyperpage}{10}
-\indexentry{LibGit2Sharp|hyperpage}{10}
-\indexentry{YAML|hyperpage}{10}
-\indexentry{YamlDotNet|hyperpage}{10}
-\indexentry{image Docker|hyperpage}{10}
-\indexentry{calcul empreinte carbone|hyperpage}{10}
-\indexentry{carbone embarqué|hyperpage}{10}
-\indexentry{Python|hyperpage}{11}
-\indexentry{Node.js|hyperpage}{11}
-\indexentry{Java|hyperpage}{11}
-\indexentry{Go|hyperpage}{11}
-\indexentry{Rust|hyperpage}{11}
-\indexentry{Ruby|hyperpage}{11}
-\indexentry{PHP|hyperpage}{11}
-\indexentry{résultats|hyperpage}{11}
-\indexentry{limitations|hyperpage}{16}
-\indexentry{conclusion|hyperpage}{17}
-\indexentry{empreinte carbone|hyperpage}{17}
-\indexentry{CI/CD|hyperpage}{17}
-\indexentry{Docker|hyperpage}{17}
-\indexentry{Prometheus|hyperpage}{17}
-\indexentry{Grafana|hyperpage}{17}
-\indexentry{X-Ray|hyperpage}{17}
-\indexentry{GitHub Actions|hyperpage}{17}
-\indexentry{bibliographie|hyperpage}{19}
+\indexentry{état de l'art|hyperpage}{10}
+\indexentry{Green IT|hyperpage}{10}
+\indexentry{GES|hyperpage}{10}
+\indexentry{datacenter|hyperpage}{10}
+\indexentry{CI/CD|hyperpage}{10}
+\indexentry{modèle de calcul|hyperpage}{10}
+\indexentry{Cloud Carbon Footprint|hyperpage}{10}
+\indexentry{PUE|hyperpage}{10}
+\indexentry{TDP|hyperpage}{10}
+\indexentry{CodeCarbon|hyperpage}{11}
+\indexentry{Green Metrics Tool|hyperpage}{11}
+\indexentry{architecture|hyperpage}{11}
+\indexentry{Docker Compose|hyperpage}{11}
+\indexentry{Next.js|hyperpage}{11}
+\indexentry{React|hyperpage}{11}
+\indexentry{ASP.NET Core|hyperpage}{11}
+\indexentry{.NET 8|hyperpage}{11}
+\indexentry{Entity Framework Core|hyperpage}{11}
+\indexentry{PostgreSQL|hyperpage}{11}
+\indexentry{Docker|hyperpage}{11}
+\indexentry{Prometheus|hyperpage}{11}
+\indexentry{Grafana|hyperpage}{11}
+\indexentry{API REST|hyperpage}{11}
+\indexentry{conteneur|hyperpage}{12}
+\indexentry{implémentation|hyperpage}{12}
+\indexentry{LibGit2Sharp|hyperpage}{12}
+\indexentry{YAML|hyperpage}{12}
+\indexentry{YamlDotNet|hyperpage}{12}
+\indexentry{image Docker|hyperpage}{12}
+\indexentry{calcul empreinte carbone|hyperpage}{12}
+\indexentry{carbone embarqué|hyperpage}{12}
+\indexentry{Python|hyperpage}{13}
+\indexentry{Node.js|hyperpage}{13}
+\indexentry{Java|hyperpage}{13}
+\indexentry{Go|hyperpage}{13}
+\indexentry{Rust|hyperpage}{13}
+\indexentry{Ruby|hyperpage}{13}
+\indexentry{PHP|hyperpage}{13}
+\indexentry{résultats|hyperpage}{13}
+\indexentry{limitations|hyperpage}{18}
+\indexentry{conclusion|hyperpage}{19}
+\indexentry{empreinte carbone|hyperpage}{19}
+\indexentry{CI/CD|hyperpage}{19}
+\indexentry{Docker|hyperpage}{19}
+\indexentry{Prometheus|hyperpage}{19}
+\indexentry{Grafana|hyperpage}{19}
+\indexentry{X-Ray|hyperpage}{19}
+\indexentry{GitHub Actions|hyperpage}{19}
+\indexentry{bibliographie|hyperpage}{21}

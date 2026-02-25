@@ -1,109 +1,109 @@
 \begin{theindex}
 
-  \item .NET 8, \hyperpage{9}
+  \item .NET 8, \hyperpage{11}
 
   \indexspace
 
-  \item API REST, \hyperpage{9}
-  \item architecture, \hyperpage{9}
-  \item ASP.NET Core, \hyperpage{9}
+  \item API REST, \hyperpage{11}
+  \item architecture, \hyperpage{11}
+  \item ASP.NET Core, \hyperpage{11}
 
   \indexspace
 
-  \item bibliographie, \hyperpage{19}
+  \item bibliographie, \hyperpage{21}
 
   \indexspace
 
-  \item calcul empreinte carbone, \hyperpage{10}
-  \item carbone embarqué, \hyperpage{10}
-  \item CI/CD, \hyperpage{6}, \hyperpage{8}, \hyperpage{17}
-  \item Cloud Carbon Footprint, \hyperpage{8}
+  \item calcul empreinte carbone, \hyperpage{12}
+  \item carbone embarqué, \hyperpage{12}
+  \item CI/CD, \hyperpage{6}, \hyperpage{10}, \hyperpage{19}
+  \item Cloud Carbon Footprint, \hyperpage{10}
   \item CO2, \hyperpage{7}
-  \item CodeCarbon, \hyperpage{9}
-  \item conclusion, \hyperpage{17}
-  \item conteneur, \hyperpage{10}
+  \item CodeCarbon, \hyperpage{11}
+  \item conclusion, \hyperpage{19}
+  \item conteneur, \hyperpage{12}
   \item conteneurisation, \hyperpage{6}
 
   \indexspace
 
-  \item datacenter, \hyperpage{8}
+  \item datacenter, \hyperpage{10}
   \item DevOps, \hyperpage{6}
-  \item Docker, \hyperpage{6}, \hyperpage{9}, \hyperpage{17}
-  \item Docker Compose, \hyperpage{9}
+  \item Docker, \hyperpage{6}, \hyperpage{11}, \hyperpage{19}
+  \item Docker Compose, \hyperpage{11}
 
   \indexspace
 
-  \item empreinte carbone, \hyperpage{6}, \hyperpage{17}
-  \item Entity Framework Core, \hyperpage{9}
+  \item empreinte carbone, \hyperpage{6}, \hyperpage{19}
+  \item Entity Framework Core, \hyperpage{11}
 
   \indexspace
 
   \item gaz à effet de serre, \hyperpage{6}
-  \item GES, \hyperpage{8}
+  \item GES, \hyperpage{10}
   \item Git, \hyperpage{6}
-  \item GitHub Actions, \hyperpage{17}
+  \item GitHub Actions, \hyperpage{19}
   \item GitLab CI, \hyperpage{7}
-  \item Go, \hyperpage{11}
-  \item Grafana, \hyperpage{9}, \hyperpage{17}
-  \item Green IT, \hyperpage{6}, \hyperpage{8}
-  \item Green Metrics Tool, \hyperpage{9}
+  \item Go, \hyperpage{13}
+  \item Grafana, \hyperpage{11}, \hyperpage{19}
+  \item Green IT, \hyperpage{6}, \hyperpage{10}
+  \item Green Metrics Tool, \hyperpage{11}
   \item GreenTrack, \hyperpage{6}
 
   \indexspace
 
-  \item image Docker, \hyperpage{10}
-  \item implémentation, \hyperpage{10}
+  \item image Docker, \hyperpage{12}
+  \item implémentation, \hyperpage{12}
   \item introduction, \hyperpage{6}
 
   \indexspace
 
-  \item Java, \hyperpage{11}
+  \item Java, \hyperpage{13}
 
   \indexspace
 
-  \item LibGit2Sharp, \hyperpage{10}
-  \item limitations, \hyperpage{16}
+  \item LibGit2Sharp, \hyperpage{12}
+  \item limitations, \hyperpage{18}
 
   \indexspace
 
-  \item modèle de calcul, \hyperpage{8}
+  \item modèle de calcul, \hyperpage{10}
 
   \indexspace
 
-  \item Next.js, \hyperpage{9}
-  \item Node.js, \hyperpage{11}
+  \item Next.js, \hyperpage{11}
+  \item Node.js, \hyperpage{13}
 
   \indexspace
 
-  \item PHP, \hyperpage{11}
+  \item PHP, \hyperpage{13}
   \item pipeline, \hyperpage{6}
-  \item PostgreSQL, \hyperpage{9}
-  \item Prometheus, \hyperpage{9}, \hyperpage{17}
-  \item PUE, \hyperpage{8}
-  \item Python, \hyperpage{11}
+  \item PostgreSQL, \hyperpage{11}
+  \item Prometheus, \hyperpage{11}, \hyperpage{19}
+  \item PUE, \hyperpage{10}
+  \item Python, \hyperpage{13}
 
   \indexspace
 
-  \item React, \hyperpage{9}
-  \item Ruby, \hyperpage{11}
-  \item Rust, \hyperpage{11}
-  \item résultats, \hyperpage{11}
+  \item React, \hyperpage{11}
+  \item Ruby, \hyperpage{13}
+  \item Rust, \hyperpage{13}
+  \item résultats, \hyperpage{13}
 
   \indexspace
 
-  \item TDP, \hyperpage{8}
+  \item TDP, \hyperpage{10}
 
   \indexspace
 
-  \item X-Ray, \hyperpage{17}
+  \item X-Ray, \hyperpage{19}
 
   \indexspace
 
-  \item YAML, \hyperpage{10}
-  \item YamlDotNet, \hyperpage{10}
+  \item YAML, \hyperpage{12}
+  \item YamlDotNet, \hyperpage{12}
 
   \indexspace
 
-  \item état de l'art, \hyperpage{8}
+  \item état de l'art, \hyperpage{10}
 
 \end{theindex}

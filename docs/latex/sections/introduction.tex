@@ -28,6 +28,112 @@ Les objectifs de ce projet sont :
     \item Fournir une interface web pour consulter et analyser les résultats
 \end{enumerate}
 
+\section{Gestion de projet}
+
+\subsection{Planning}
+
+Le caractère innovant de \greentrack{} nous a poussés à adopter une approche itérative organisée en \textbf{4 sprints} d'une semaine, permettant d'affiner progressivement les briques logiques de calcul carbone. Dès le lancement, des échanges fréquents entre les deux développeurs ont permis de stabiliser l'architecture technique et de garantir la cohérence entre le frontend et le backend.
+
+\begin{description}
+    \item[Sprint 1 — Prototypage et fondations] Mise en place de l'infrastructure Docker Compose (8 services), prototypage du moteur de calcul carbone côté backend, et initialisation du projet Next.js côté frontend. Khalil a exploré les méthodes de mesure de l'impact énergétique des conteneurs Docker via l'API Docker Stats. Taha a mis en place la structure de l'application Next.js et les premiers composants UI.
+
+    \item[Sprint 2 — Développement des services métier] Implémentation du \texttt{PipelineService}, du \texttt{DockerService} et du \texttt{GitLabCIRunner} côté backend. Mise en place de la base PostgreSQL et des migrations Entity Framework Core. Côté frontend, développement de la page de soumission de dépôt et de la page de résultats avec les graphiques Recharts.
+
+    \item[Sprint 3 — Intégration et monitoring] Phase d'intégration intensive pour connecter le backend .NET aux vues Next.js via l'API REST. Mise en place du monitoring Prometheus/Grafana et du tracing AWS X-Ray/OpenTelemetry. Côté frontend, implémentation du système de polling intelligent pour le suivi en temps réel de l'avancement des pipelines et du thème sombre (Gunmetal).
+
+    \item[Sprint 4 — Optimisation et stabilisation] Optimisation de la synchronisation asynchrone entre le client et le serveur. Correction des bugs identifiés (injection des variables CI, gestion du mode non-interactif). Ajout des conseils Green IT animés pendant l'attente. Rédaction de la documentation et préparation de la soutenance.
+\end{description}
+
+La figure~\ref{fig:gantt} présente le diagramme de Gantt du projet.
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        x=0.95cm, y=0.6cm,
+        task/.style={fill=#1, draw=none, rounded corners=2pt, minimum height=0.45cm},
+        task/.default=greentrack!60,
+        label/.style={font=\footnotesize, anchor=east},
+        sprint/.style={font=\footnotesize\bfseries, anchor=south},
+    ]
+        % Grille
+        \foreach \i in {0,...,4} {
+            \draw[gray!30] (\i*4, 0.3) -- (\i*4, -8.5);
+        }
+
+        % Labels sprints
+        \node[sprint] at (2, 0.6) {Sprint 1};
+        \node[sprint] at (6, 0.6) {Sprint 2};
+        \node[sprint] at (10, 0.6) {Sprint 3};
+        \node[sprint] at (14, 0.6) {Sprint 4};
+
+        % Tâches Backend (Khalil)
+        \node[label] at (-0.2, 0) {\textcolor{greentrack!80}{Infrastructure Docker}};
+        \node[task=greentrack!60, minimum width=3.6cm] at (1.9, 0) {};
+
+        \node[label] at (-0.2, -1) {\textcolor{greentrack!80}{Moteur de calcul carbone}};
+        \node[task=greentrack!60, minimum width=5.6cm] at (2.9, -1) {};
+
+        \node[label] at (-0.2, -2) {\textcolor{greentrack!80}{PipelineService / Docker}};
+        \node[task=greentrack!60, minimum width=4cm] at (6, -2) {};
+
+        \node[label] at (-0.2, -3) {\textcolor{greentrack!80}{GitLabCIRunner}};
+        \node[task=greentrack!60, minimum width=3.6cm] at (5.9, -3) {};
+
+        \node[label] at (-0.2, -4) {\textcolor{greentrack!80}{Monitoring / X-Ray}};
+        \node[task=greentrack!60, minimum width=3.6cm] at (9.9, -4) {};
+
+        \node[label] at (-0.2, -5) {\textcolor{greentrack!80}{Corrections / CI vars}};
+        \node[task=greentrack!60, minimum width=3.6cm] at (13.9, -5) {};
+
+        % Tâches Frontend (Taha)
+        \node[label] at (-0.2, -6.5) {\textcolor{cyan!60!black}{Setup Next.js / UI}};
+        \node[task=cyan!40, minimum width=3.6cm] at (1.9, -6.5) {};
+
+        \node[label] at (-0.2, -7.5) {\textcolor{cyan!60!black}{Pages résultats / Recharts}};
+        \node[task=cyan!40, minimum width=4cm] at (6, -7.5) {};
+
+        \node[label] at (-0.2, -8.5) {\textcolor{cyan!60!black}{Polling / thème sombre}};
+        \node[task=cyan!40, minimum width=7.6cm] at (11.9, -8.5) {};
+
+        % Légende
+        \node[task=greentrack!60, minimum width=0.8cm] at (5.5, -10) {};
+        \node[font=\footnotesize, anchor=west] at (6, -10) {Backend / DevOps (Khalil)};
+        \node[task=cyan!40, minimum width=0.8cm] at (11, -10) {};
+        \node[font=\footnotesize, anchor=west] at (11.5, -10) {Frontend (Taha)};
+    \end{tikzpicture}
+    \caption{Diagramme de Gantt du projet GreenTrack (4 sprints)}
+    \label{fig:gantt}
+\end{figure}
+
+\subsection{Répartition des tâches}
+
+La répartition des tâches a été structurée pour garantir l'indépendance des modules tout en favorisant une collaboration continue.
+
+\begin{table}[h]
+    \centering
+    \caption{Répartition des tâches par membre de l'équipe}
+    \label{tab:repartition}
+    \begin{tabularx}{\textwidth}{lXX}
+        \toprule
+        \textbf{Domaine} & \textbf{Khalil BENKHALI} & \textbf{Taha AIT AHMED OUAAL} \\
+        \midrule
+        Rôle & Backend \& DevOps & Frontend \\
+        \midrule
+        Architecture & Infrastructure Docker Compose (8 services), configuration réseau, volumes & Structure Next.js, routing, composants UI \\
+        \midrule
+        Développement & PipelineService, DockerService, GitLabCIRunner, CarbonCalculationService, API REST & Pages (accueil, calculate, résultats, pipelines), graphiques Recharts, système de polling intelligent \\
+        \midrule
+        Base de données & Modèles EF Core, migrations PostgreSQL, requêtes & Client API (\texttt{lib/api.ts}), gestion des états React \\
+        \midrule
+        DevOps & Pipeline GitLab CI (.gitlab-ci.yml), Dockerfiles, monitoring Prometheus/Grafana, tracing X-Ray/OpenTelemetry & Thème sombre (Gunmetal), mode clair, responsive design \\
+        \midrule
+        Qualité & Tests unitaires xUnit, injection variables CI, correction bugs & Optimisation UX, barres de progression, bulles Green IT \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Khalil, en tant que responsable du backend et du DevOps, a assuré la conception de l'ensemble de l'infrastructure permettant de transformer les données brutes de consommation en équivalents CO\textsubscript{2}. Il a garanti la fiabilité du pipeline de mesure, de la collecte des métriques Docker jusqu'au calcul final de l'empreinte carbone, ainsi que la mise en place de l'observabilité (Prometheus, Grafana, X-Ray). Taha, en tant que responsable du frontend, a pris en charge la gestion des états complexes, l'intégration des graphiques via Recharts, le système de polling intelligent permettant de suivre en temps réel l'avancement des pipelines, ainsi que l'optimisation de l'expérience utilisateur en mode sombre.
+
 \section{Organisation du rapport}
 
 Ce rapport est structuré comme suit : le chapitre~2 présente le contenu technique du projet, incluant l'état de l'art, l'architecture, l'implémentation et les résultats obtenus. Le chapitre~3 conclut avec un bilan et les perspectives d'amélioration.

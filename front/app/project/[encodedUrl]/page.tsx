@@ -396,64 +396,82 @@ export default function ProjectHistoryPage({
 
         {/* Execution History Table */}
         <Card className="mb-8">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <List className="h-5 w-5" />
-              Execution History
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">#</TableHead>
-                    <TableHead>Date & Time</TableHead>
-                    <TableHead>Pipeline</TableHead>
-                    <TableHead className="text-right">Duration (min)</TableHead>
-                    <TableHead className="text-right">CPU (W)</TableHead>
-                    <TableHead className="text-right">Memory (W)</TableHead>
-                    <TableHead className="text-right">CO₂ (kg)</TableHead>
-                    <TableHead className="w-12 text-center">Trend</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {project.pipelines.map((pipeline, index) => {
-                    const previousPipeline = index > 0 ? project.pipelines[index - 1] : null
-                    const isLatest = index === project.pipelines.length - 1
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <List className="h-5 w-5" />
+          Execution History
+        </CardTitle>
+      </CardHeader>
+    <CardContent>
+    <div className="overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-12">#</TableHead>
+            <TableHead>Date & Time</TableHead>
+            <TableHead>Pipeline</TableHead>
+            <TableHead className="text-right">Duration (min)</TableHead>
+            <TableHead className="text-right">CPU (W)</TableHead>
+            <TableHead className="text-right">Memory (W)</TableHead>
+            <TableHead className="text-right">CO₂ (kg)</TableHead>
+            <TableHead className="w-12 text-center">Trend</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {/* 1. On crée une copie triée pour ne pas modifier l'original par référence */}
+          {[...project.pipelines]
+            /* 2. Tri décroissant : le plus récent (runDate la plus grande) en haut */
+            .sort((a, b) => new Date(b.runDate).getTime() - new Date(a.runDate).getTime())
+            .map((pipeline, index, sortedArray) => {
+              /* 3. Dans un tableau trié du plus récent au plus ancien :
+                 - Le "plus récent" est à l'index 0.
+                 - Le "précédent chronologique" est à l'index suivant (index + 1). */
+              const previousPipeline = index < sortedArray.length - 1 ? sortedArray[index + 1] : null;
+              const isLatest = index === 0;
 
-                    return (
-                      <TableRow key={pipeline.id} className={isLatest ? "bg-accent/50" : ""}>
-                        <TableCell className="font-medium">{index + 1}</TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {new Date(pipeline.runDate).toLocaleString()}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{pipeline.name}</Badge>
-                        </TableCell>
-                        <TableCell className="text-right font-mono text-sm">
-                          {pipeline.durationMinutes.toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-right font-mono text-sm">{pipeline.cpuUsage.toFixed(2)}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">
-                          {pipeline.memoryUsage.toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Badge variant="outline" className={getCarbonBadgeColor(pipeline.carbonKg)}>
-                            {pipeline.carbonKg.toFixed(6)}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {getTrendIcon(pipeline.carbonKg, previousPipeline?.carbonKg ?? null)}
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
+              return (
+                <TableRow key={pipeline.id} className={isLatest ? "bg-accent/50" : ""}>
+                  {/* Numérotation logique : le plus ancien est #1 */}
+                  <TableCell className="font-medium">{sortedArray.length - index}</TableCell>
+                  
+                  <TableCell className="font-mono text-xs">
+                    {new Date(pipeline.runDate).toLocaleString()}
+                  </TableCell>
+                  
+                  <TableCell>
+                    <Badge variant="outline">{pipeline.name}</Badge>
+                  </TableCell>
+                  
+                  <TableCell className="text-right font-mono text-sm">
+                    {pipeline.durationMinutes.toFixed(2)}
+                  </TableCell>
+                  
+                  <TableCell className="text-right font-mono text-sm">
+                    {pipeline.cpuUsage.toFixed(2)}
+                  </TableCell>
+                  
+                  <TableCell className="text-right font-mono text-sm">
+                    {pipeline.memoryUsage.toFixed(2)}
+                  </TableCell>
+                  
+                  <TableCell className="text-right">
+                    <Badge variant="outline" className={getCarbonBadgeColor(pipeline.carbonKg)}>
+                      {pipeline.carbonKg.toFixed(6)}
+                    </Badge>
+                  </TableCell>
+                  
+                  <TableCell className="text-center">
+                    {/* On compare avec le pipeline qui a eu lieu juste AVANT dans le temps */}
+                    {getTrendIcon(pipeline.carbonKg, previousPipeline?.carbonKg ?? null)}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+        </TableBody>
+      </Table>
+    </div>
+  </CardContent>
+</Card>
 
         {/* Latest Execution Details */}
         <Card>

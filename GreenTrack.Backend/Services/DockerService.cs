@@ -482,7 +482,6 @@ namespace GreenTrack.Backend.Services
             Console.WriteLine($"   Operational: {carbonBreakdown.OperationalCarbonKg:F6} kg CO2e");
             Console.WriteLine($"   Embodied: {carbonBreakdown.EmbodiedCarbonKg:F6} kg CO2e");
             Console.WriteLine($"   TOTAL: {carbonBreakdown.TotalCarbonKg:F6} kg CO2e");
-
             return new List<double> { totalDurationMinutes, maxCpu, maxRam };
         }
     }
