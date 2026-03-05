@@ -42,6 +42,7 @@ GreenTrack.Backend/ClonedProjects/
 node_modules/
 .next/
 .pnpm-store/
+.env
 .env.local
 .env*.local
 npm-debug.log*
